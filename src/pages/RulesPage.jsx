@@ -3,25 +3,33 @@ import { doc, setDoc } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { DEFAULT_RULE_WEIGHTS } from "../engine/ruleEngine";
 
+// Each rule gets its own colour so the sliders are easy to tell apart.
+const RULE_STYLES = {
+  deadline: { emoji: "⏰", tint: "bg-tangerine/15", accent: "[--c:var(--color-tangerine)]" },
+  priority: { emoji: "🔥", tint: "bg-bubblegum/15", accent: "[--c:var(--color-bubblegum)]" },
+  credit: { emoji: "📚", tint: "bg-sky/15", accent: "[--c:var(--color-sky)]" },
+  prefTime: { emoji: "🌙", tint: "bg-mint/15", accent: "[--c:var(--color-mint)]" },
+};
+
 const WEIGHT_FIELDS = [
   {
     key: "deadline",
-    label: "Deadline Urgency Weight",
+    label: "Deadline urgency",
     hint: "Prioritizes overdue and soon-due tasks.",
   },
   {
     key: "priority",
-    label: "Task Priority Weight",
+    label: "Task priority",
     hint: "Boosts High over Medium and Low priority tasks.",
   },
   {
     key: "credit",
-    label: "Duration & Subject Credit Weight",
+    label: "Duration & subject credit",
     hint: "Accounts for longer tasks and higher-credit subjects.",
   },
   {
     key: "prefTime",
-    label: "Preferred Study Time Match Weight",
+    label: "Preferred study time",
     hint: "Favors tasks matching the current time of day.",
   },
 ];
@@ -94,65 +102,59 @@ export default function RulesPage({ userId, profile, onNotify }) {
   };
 
   return (
-    <form onSubmit={handleSaveRules} className="space-y-6">
-      <section className="sw-card p-5 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+    <form onSubmit={handleSaveRules} className="space-y-8">
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Rule Scoring Weights
-            </h2>
-            <p className="text-xs text-slate-500">
-              Adjust how strongly each rule factor influences recommended task order.
+            <h2 className="text-2xl font-bold">What matters most?</h2>
+            <p className="text-ink-soft">
+              Slide each rule up or down to change how SyncWise orders your tasks.
             </p>
           </div>
-          <span className="rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
-            Total Weight: {totalWeight} pts
+          <span className="sw-chip bg-white border-2 border-line text-sm">
+            Total weight: {totalWeight} pts
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {WEIGHT_FIELDS.map((field) => (
-            <div
-              key={field.key}
-              className="rounded-xl border border-slate-200 p-4 space-y-2 bg-slate-50/40"
-            >
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor={`rule-${field.key}`}
-                  className="text-sm font-semibold text-slate-900"
-                >
-                  {field.label}
-                </label>
-                <span className="text-sm font-bold text-slate-900">
-                  {weights[field.key]}
-                </span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {WEIGHT_FIELDS.map((field) => {
+            const style = RULE_STYLES[field.key];
+            return (
+              <div key={field.key} className={`rounded-3xl p-5 space-y-3 ${style.tint}`}>
+                <div className="flex items-center justify-between gap-3">
+                  <label
+                    htmlFor={`rule-${field.key}`}
+                    className="flex items-center gap-2 font-display text-lg font-semibold"
+                  >
+                    <span aria-hidden="true">{style.emoji}</span>
+                    {field.label}
+                  </label>
+                  <span className="font-display text-2xl font-bold">{weights[field.key]}</span>
+                </div>
+                <input
+                  id={`rule-${field.key}`}
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={weights[field.key]}
+                  onChange={(e) => handleWeightChange(field.key, e.target.value)}
+                  className={`sw-range ${style.accent}`}
+                />
+                <p className="text-sm text-ink-soft">{field.hint}</p>
               </div>
-              <input
-                id={`rule-${field.key}`}
-                type="range"
-                min="0"
-                max="100"
-                step="5"
-                value={weights[field.key]}
-                onChange={(e) => handleWeightChange(field.key, e.target.value)}
-                className="w-full accent-slate-950 cursor-pointer"
-              />
-              <p className="text-xs text-slate-500">{field.hint}</p>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 
-      <section className="sw-card p-5 space-y-4">
-        <h2 className="text-base font-bold text-slate-900">
-          Daily Study Constraints
-        </h2>
+      <section className="sw-card p-6 space-y-5">
+        <h2 className="text-2xl font-bold">Daily study limits</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-              Default Preferred Study Period
-            </label>
+            <label htmlFor="prefStudyTime" className="sw-label">Preferred study period</label>
             <select
+              id="prefStudyTime"
               value={prefStudyTime}
               onChange={(e) => setPrefStudyTime(e.target.value)}
               className="sw-input"
@@ -165,10 +167,9 @@ export default function RulesPage({ userId, profile, onNotify }) {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-              Daily Max Study Hours
-            </label>
+            <label htmlFor="dailyMaxHours" className="sw-label">Max study hours per day</label>
             <input
+              id="dailyMaxHours"
               type="number"
               min="1"
               max="16"
@@ -180,20 +181,12 @@ export default function RulesPage({ userId, profile, onNotify }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={handleResetDefaults}
-            className="sw-btn-secondary px-4 py-2 text-xs"
-          >
-            Reset Defaults
+        <div className="flex flex-wrap justify-end gap-3 pt-1">
+          <button type="button" onClick={handleResetDefaults} className="sw-btn-secondary px-5 py-2.5 text-sm">
+            Reset to defaults
           </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="sw-btn-primary px-4 py-2 text-xs disabled:opacity-50"
-          >
-            {saving ? "Saving..." : "Save Rule Settings"}
+          <button type="submit" disabled={saving} className="sw-btn-primary px-5 py-2.5 text-sm">
+            {saving ? "Saving..." : "Save rules"}
           </button>
         </div>
       </section>

@@ -8,30 +8,12 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
-
-const PRIORITY_BADGE = {
-  High: "bg-rose-50 text-rose-700 border-rose-200",
-  Medium: "bg-amber-50 text-amber-700 border-amber-200",
-  Low: "bg-slate-100 text-slate-700 border-slate-200",
-};
-
-function formatDue(dueDate) {
-  if (!dueDate) return "No deadline";
-  const d = typeof dueDate.toDate === "function" ? dueDate.toDate() : new Date(dueDate);
-  if (Number.isNaN(d.getTime())) return String(dueDate);
-  return d.toLocaleString("en-MY", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
+import { PRIORITY_STYLES, formatDue, subjectStyle } from "../utils/subjectStyle";
 
 export default function TasksPage({
   userId,
   tasks = [],
   subjects = [],
-  onOpenAddTask,
   onNotify,
 }) {
   const [subjectFilter, setSubjectFilter] = useState("ALL");
@@ -93,170 +75,153 @@ export default function TasksPage({
     }
   };
 
+  const STATUS_TABS = [
+    { value: "ALL", label: "All" },
+    { value: "Pending", label: "To do" },
+    { value: "Completed", label: "Done" },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="sw-card p-5 flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-8">
+      {/* Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label="Filter by status"
+            className="inline-flex rounded-full bg-white border-2 border-line p-1"
+          >
+            {STATUS_TABS.map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                aria-pressed={statusFilter === tab.value}
+                onClick={() => setStatusFilter(tab.value)}
+                className={`rounded-full px-4 py-1.5 text-sm font-bold cursor-pointer transition ${
+                  statusFilter === tab.value
+                    ? "bg-grape text-white"
+                    : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
           <select
             value={subjectFilter}
             onChange={(e) => setSubjectFilter(e.target.value)}
+            aria-label="Filter by subject"
             className="sw-input w-auto min-w-44"
           >
-            <option value="ALL">All Subjects</option>
+            <option value="ALL">All subjects</option>
             {subjects.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.subjectName || s.id}
               </option>
             ))}
           </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="sw-input w-auto min-w-36"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="Pending">Pending</option>
-            <option value="Completed">Completed</option>
-          </select>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenAddTask}
-          className="sw-btn-primary px-4 py-2 text-xs"
-        >
-          + Add Task
-        </button>
       </div>
 
-      <div className="sw-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <th className="py-3 px-4">Task</th>
-                <th className="py-3 px-4">Subject</th>
-                <th className="py-3 px-4">Priority</th>
-                <th className="py-3 px-4">Due Date</th>
-                <th className="py-3 px-4">Duration</th>
-                <th className="py-3 px-4">Preferred Time</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredTasks.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-500">
-                    No tasks match your current filters.
-                  </td>
-                </tr>
-              ) : (
-                filteredTasks.map((task) => {
-                  const isDone = task.status === "Completed";
-                  const prio = task.priority || "Medium";
-                  return (
-                    <tr
-                      key={task.id}
-                      className={`hover:bg-slate-50/80 transition ${
-                        isDone ? "opacity-70" : ""
-                      }`}
-                    >
-                      <td
-                        className={`py-3 px-4 font-semibold text-slate-900 ${
-                          isDone ? "line-through text-slate-500" : ""
-                        }`}
-                      >
-                        {task.title}
-                      </td>
-                      <td className="py-3 px-4 text-slate-700">
-                        {subjectMap[task.subjectId] || task.subjectId || "General"}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                            PRIORITY_BADGE[prio] || PRIORITY_BADGE.Medium
-                          }`}
-                        >
-                          {prio}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-slate-600">
-                        {formatDue(task.dueDate)}
-                      </td>
-                      <td className="py-3 px-4 text-slate-700">
-                        {Number(task.estDuration || 0).toFixed(1)}h
-                      </td>
-                      <td className="py-3 px-4 text-slate-600">
-                        {task.prefTime || "Anytime"}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                            isDone
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-indigo-50 text-indigo-700 border border-indigo-200"
-                          }`}
-                        >
-                          {task.status || "Pending"}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-right space-x-2 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(task)}
-                          className="sw-btn-secondary px-2.5 py-1 text-xs"
-                        >
-                          {isDone ? "Reopen" : "Complete"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteTask(task)}
-                          className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+      {/* Task list */}
+      {filteredTasks.length === 0 ? (
+        <div className="sw-card p-8 text-center">
+          <p className="text-4xl" aria-hidden="true">🎉</p>
+          <p className="mt-2 font-display text-xl font-semibold">Nothing here</p>
+          <p className="text-ink-soft">No tasks match these filters. Try another one, or add a task.</p>
         </div>
-      </div>
-
-      <section className="sw-card p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">Subjects</h2>
-            <p className="text-xs text-slate-500">
-              Subjects and credit hours feed into task filtering and rule-based workload scoring.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {subjects.map((s) => (
-              <span
-                key={s.id}
-                className="rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700"
+      ) : (
+        <ul className="space-y-3">
+          {filteredTasks.map((task) => {
+            const isDone = task.status === "Completed";
+            const prio = task.priority || "Medium";
+            const prioStyle = PRIORITY_STYLES[prio] || PRIORITY_STYLES.Medium;
+            const subjectLabel = subjectMap[task.subjectId] || task.subjectId || "General";
+            const subj = subjectStyle(subjectLabel);
+            return (
+              <li
+                key={task.id}
+                className={`sw-card relative overflow-hidden flex flex-wrap items-center gap-x-4 gap-y-3 p-4 pl-6 ${
+                  isDone ? "opacity-70" : ""
+                }`}
               >
-                {s.subjectName || s.id} · {Number(s.creditHours) || 3} cr
-              </span>
-            ))}
-          </div>
+                <span aria-hidden="true" className={`absolute left-0 top-0 bottom-0 w-2 ${prioStyle.stripe}`} />
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleStatus(task)}
+                  aria-label={isDone ? `Reopen ${task.title}` : `Mark ${task.title} as done`}
+                  className={`w-9 h-9 shrink-0 rounded-full border-2 flex items-center justify-center font-bold cursor-pointer transition ${
+                    isDone
+                      ? "bg-mint border-mint text-white"
+                      : "border-line text-transparent hover:border-mint hover:text-mint"
+                  }`}
+                >
+                  ✓
+                </button>
+
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className={`font-bold ${isDone ? "line-through text-ink-soft" : ""}`}>
+                    {task.title}
+                  </p>
+                  <p className="text-sm text-ink-soft">
+                    Due {formatDue(task.dueDate)} · {Number(task.estDuration || 0).toFixed(1)}h ·{" "}
+                    {task.prefTime || "Anytime"}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`sw-chip ${subj.chip}`}>{subjectLabel}</span>
+                  <span className={`sw-chip ${prioStyle.chip}`}>
+                    <span aria-hidden="true">{prioStyle.emoji}</span> {prio}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteTask(task)}
+                    aria-label={`Delete ${task.title}`}
+                    className="sw-btn-danger px-3 py-1 text-xs"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {/* Subjects */}
+      <section className="sw-card p-6 space-y-5">
+        <div>
+          <h2 className="text-2xl font-bold">Subjects</h2>
+          <p className="text-ink-soft">
+            Credit hours help SyncWise judge how heavy a task is when it ranks your list.
+          </p>
         </div>
 
-        <form
-          onSubmit={handleAddSubject}
-          className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1"
-        >
+        {subjects.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {subjects.map((s) => {
+              const label = s.subjectName || s.id;
+              return (
+                <li key={s.id} className={`sw-chip text-sm ${subjectStyle(label).chip}`}>
+                  {label} · {Number(s.creditHours) || 3} cr
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <form onSubmit={handleAddSubject} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <input
             type="text"
             required
             value={subjectName}
             onChange={(e) => setSubjectName(e.target.value)}
             placeholder="Subject code or name (e.g. CSP650 FYP)"
+            aria-label="Subject name"
             className="sw-input sm:col-span-2"
           />
           <div className="flex gap-2">
@@ -272,9 +237,9 @@ export default function TasksPage({
             <button
               type="submit"
               disabled={addingSubject}
-              className="sw-btn-primary px-4 py-2 text-xs flex-1 disabled:opacity-50"
+              className="sw-btn-primary px-4 py-2 text-sm flex-1"
             >
-              {addingSubject ? "Adding..." : "Add Subject"}
+              {addingSubject ? "Adding..." : "Add subject"}
             </button>
           </div>
         </form>

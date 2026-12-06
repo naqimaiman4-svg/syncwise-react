@@ -98,8 +98,14 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-600">
-        Loading SyncWise...
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-paper text-ink-soft">
+        <span
+          aria-hidden="true"
+          className="w-14 h-14 rounded-2xl bg-lemon text-ink font-display font-bold text-3xl flex items-center justify-center -rotate-6 animate-bounce"
+        >
+          S
+        </span>
+        <p className="font-medium">Loading SyncWise...</p>
       </div>
     );
   }
@@ -113,7 +119,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
+    <div className="min-h-screen flex bg-paper text-ink">
       <Sidebar
         activeView={activeView}
         onSelectView={setActiveView}
@@ -128,9 +134,9 @@ export default function App() {
           onOpenAddTask={() => setIsModalOpen(true)}
         />
 
-        <main className="p-6 max-w-6xl w-full mx-auto">
+        <main className="px-4 md:px-8 pt-6 pb-28 md:pb-10 max-w-6xl w-full mx-auto">
           <Suspense
-            fallback={<div className="text-sm text-slate-500">Loading...</div>}
+            fallback={<div className="text-ink-soft">Loading...</div>}
           >
           {activeView === "dashboard" && (
             <DashboardPage
@@ -150,7 +156,6 @@ export default function App() {
               userId={user.uid}
               tasks={tasks}
               subjects={subjects}
-              onOpenAddTask={() => setIsModalOpen(true)}
               onNotify={showToast}
             />
           )}
@@ -208,7 +213,10 @@ export default function App() {
       />
 
       {toastMsg && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-lg bg-slate-950 text-white px-4 py-2.5 text-xs font-medium shadow-md">
+        <div
+          role="status"
+          className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 rounded-2xl bg-ink text-white px-5 py-3 text-sm font-semibold shadow-[0_6px_0_rgba(42,27,84,0.25)]"
+        >
           {toastMsg}
         </div>
       )}

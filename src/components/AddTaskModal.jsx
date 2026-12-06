@@ -65,42 +65,53 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-6 shadow-lg">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-bold text-slate-900">Add New Task</h2>
+    <div
+      className="fixed inset-0 z-50 bg-ink/60 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="add-task-title"
+    >
+      <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-white rounded-[2rem] p-6 shadow-[0_10px_0_rgba(42,27,84,0.25)]">
+        <div className="flex items-center justify-between mb-5">
+          <h2 id="add-task-title" className="text-2xl font-bold">
+            Add a task
+          </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 text-sm cursor-pointer"
+            aria-label="Close"
+            className="w-9 h-9 rounded-full bg-paper text-ink-soft hover:text-ink font-bold cursor-pointer"
           >
             ✕
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block font-medium mb-1">Task Title</label>
+            <label htmlFor="title" className="sw-label">What do you need to do?</label>
             <input
+              id="title"
               type="text"
               name="title"
               required
+              autoFocus
               value={form.title}
               onChange={handleChange}
-              placeholder="e.g. Chapter 4 Wireframe"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:border-slate-900"
+              placeholder="e.g. Chapter 4 wireframe"
+              className="sw-input"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-medium mb-1">Subject</label>
+              <label htmlFor="subjectId" className="sw-label">Subject</label>
               {subjects.length > 0 ? (
                 <select
+                  id="subjectId"
                   name="subjectId"
                   value={form.subjectId}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white focus:outline-none focus:border-slate-900"
+                  className="sw-input"
                 >
                   {subjects.map((subj) => (
                     <option key={subj.id} value={subj.id}>
@@ -110,49 +121,51 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
                 </select>
               ) : (
                 <input
+                  id="subjectId"
                   type="text"
                   name="subjectId"
                   value={form.subjectId}
                   onChange={handleChange}
                   placeholder="e.g. CSP650"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:border-slate-900"
+                  className="sw-input"
                 />
               )}
             </div>
 
             <div>
-              <label className="block font-medium mb-1">Priority</label>
+              <label htmlFor="priority" className="sw-label">Priority</label>
               <select
+                id="priority"
                 name="priority"
                 value={form.priority}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white focus:outline-none focus:border-slate-900"
+                className="sw-input"
               >
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
+                <option value="Low">🌱 Low</option>
+                <option value="Medium">⚡ Medium</option>
+                <option value="High">🔥 High</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-medium mb-1">Due Date</label>
+              <label htmlFor="dueDate" className="sw-label">Due</label>
               <input
+                id="dueDate"
                 type="datetime-local"
                 name="dueDate"
                 required
                 value={form.dueDate}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:border-slate-900"
+                className="sw-input"
               />
             </div>
 
             <div>
-              <label className="block font-medium mb-1">
-                Estimated Duration (hours)
-              </label>
+              <label htmlFor="estDuration" className="sw-label">How many hours?</label>
               <input
+                id="estDuration"
                 type="number"
                 name="estDuration"
                 step="0.5"
@@ -160,20 +173,19 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
                 required
                 value={form.estDuration}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:border-slate-900"
+                className="sw-input"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-medium mb-1">
-              Preferred Study Time (prefTime)
-            </label>
+            <label htmlFor="prefTime" className="sw-label">Best time to study this</label>
             <select
+              id="prefTime"
               name="prefTime"
               value={form.prefTime}
               onChange={handleChange}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white focus:outline-none focus:border-slate-900"
+              className="sw-input"
             >
               <option value="Morning (08:00 - 12:00)">Morning (08:00 - 12:00)</option>
               <option value="Afternoon (12:00 - 17:00)">Afternoon (12:00 - 17:00)</option>
@@ -183,23 +195,17 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
           </div>
 
           {errorMsg && (
-            <p className="text-xs text-rose-600 font-medium">{errorMsg}</p>
+            <p role="alert" className="rounded-2xl bg-bubblegum/15 px-4 py-2.5 text-sm font-semibold text-[#b01f6c]">
+              {errorMsg}
+            </p>
           )}
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-            >
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={onClose} className="sw-btn-secondary px-5 py-2.5 text-sm">
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-slate-950 text-white px-4 py-2 text-xs font-semibold hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
-            >
-              {saving ? "Saving..." : "Save Task"}
+            <button type="submit" disabled={saving} className="sw-btn-primary px-5 py-2.5 text-sm">
+              {saving ? "Saving..." : "Save task"}
             </button>
           </div>
         </form>

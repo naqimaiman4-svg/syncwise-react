@@ -1,107 +1,188 @@
 @import "tailwindcss";
 
+/* SyncWise design tokens: a grape base with five "sticker" accent colours.
+   Accents carry meaning: each subject gets one, priorities map to three of them. */
+@theme {
+  --font-display: "Fredoka", ui-rounded, "Nunito", system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-ink: #2a1b54;
+  --color-ink-soft: #6b6290;
+  --color-paper: #f5f2ff;
+  --color-line: #e3dcfb;
+  --color-grape: #6c4df6;
+  --color-grape-deep: #4b2fd0;
+  --color-tangerine: #ff7a3d;
+  --color-lemon: #ffd23f;
+  --color-mint: #22c3a0;
+  --color-sky: #4da3ff;
+  --color-bubblegum: #ff6fb5;
+}
+
 @layer base {
-  :root {
-    --sw-bg: #f8fafc;
-    --sw-surface: #ffffff;
-    --sw-ink: #0f172a;
-    --sw-muted: #64748b;
-    --sw-line: #e2e8f0;
-    --sw-accent: #4f46e5;
-    --sw-accent-soft: #eef2ff;
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
-    background: linear-gradient(135deg, #f8fafc 0%, var(--sw-accent-soft) 50%, #f1f5f9 100%);
-    background-attachment: fixed;
-    color: var(--sw-ink);
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
 
-  ::-webkit-scrollbar-track {
-    background: transparent;
+  :focus-visible {
+    outline: 3px solid var(--color-grape);
+    outline-offset: 2px;
+    border-radius: 0.5rem;
   }
 
-  ::-webkit-scrollbar-thumb {
-    background: #c7d2fe;
-    border-radius: 9999px;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: #818cf8;
-  }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cfc3fb; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-grape); }
 }
 
 @layer components {
+  /* Surfaces */
   .sw-card {
-    background-color: var(--sw-surface);
-    border: 1px solid #e0e7ff;
-    border-radius: 0.875rem;
-    box-shadow: 0 1px 2px rgba(79, 70, 229, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
+    background-color: #ffffff;
+    border: 2px solid var(--color-line);
+    border-radius: 1.5rem;
+  }
+
+  /* Buttons: chunky "sticker" buttons that press down */
+  .sw-btn-primary,
+  .sw-btn-secondary,
+  .sw-btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
   }
 
   .sw-btn-primary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    border-radius: 0.625rem;
-    background-color: var(--sw-accent);
+    background-color: var(--color-grape);
     color: #ffffff;
-    font-weight: 600;
-    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
-    transition: background-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
-    cursor: pointer;
+    box-shadow: 0 4px 0 var(--color-grape-deep);
   }
-
-  .sw-btn-primary:hover:not(:disabled) {
-    background-color: #4338ca;
-    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
-  }
-
-  .sw-btn-primary:active:not(:disabled) {
-    transform: scale(0.99);
-  }
+  .sw-btn-primary:hover:not(:disabled) { background-color: #7a5ef8; }
 
   .sw-btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    border-radius: 0.625rem;
-    border: 1px solid #c7d2fe;
-    background-color: var(--sw-accent-soft);
-    color: #3730a3;
-    font-weight: 600;
-    transition: background-color 150ms ease, border-color 150ms ease;
-    cursor: pointer;
+    background-color: #ffffff;
+    color: var(--color-grape-deep);
+    border: 2px solid var(--color-line);
+    box-shadow: 0 3px 0 var(--color-line);
+  }
+  .sw-btn-secondary:hover:not(:disabled) { border-color: #cfc3fb; }
+
+  .sw-btn-danger {
+    background-color: #fff0f7;
+    color: #b01f6c;
+    border: 2px solid #ffd0e7;
+    box-shadow: 0 3px 0 #ffd0e7;
   }
 
-  .sw-btn-secondary:hover:not(:disabled) {
-    background-color: #e0e7ff;
-    border-color: #a5b4fc;
+  .sw-btn-primary:active:not(:disabled),
+  .sw-btn-secondary:active:not(:disabled),
+  .sw-btn-danger:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: none;
   }
 
+  .sw-btn-primary:disabled,
+  .sw-btn-secondary:disabled,
+  .sw-btn-danger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* Form controls */
   .sw-input {
     width: 100%;
-    border-radius: 0.625rem;
-    border: 1px solid #cbd5e1;
+    border-radius: 1rem;
+    border: 2px solid var(--color-line);
     background-color: #ffffff;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
-    color: #0f172a;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.9rem;
+    color: var(--color-ink);
     transition: border-color 150ms ease, box-shadow 150ms ease;
   }
-
+  .sw-input::placeholder { color: #a39bc4; }
   .sw-input:focus {
     outline: none;
-    border-color: var(--sw-accent);
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    border-color: var(--color-grape);
+    box-shadow: 0 0 0 4px rgba(108, 77, 246, 0.15);
   }
+
+  .sw-label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+
+  .sw-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 9999px;
+    padding: 0.2rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
+/* Range sliders: light track, chunky coloured thumb (colour set with --c) */
+.sw-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(42, 27, 84, 0.14);
+}
+.sw-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: var(--c);
+  border: 4px solid #ffffff;
+  box-shadow: 0 2px 0 rgba(42, 27, 84, 0.3);
+  cursor: pointer;
+}
+.sw-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--c);
+  border: 4px solid #ffffff;
+  box-shadow: 0 2px 0 rgba(42, 27, 84, 0.3);
+  cursor: pointer;
+}
+
+/* The one orchestrated moment: the "Up next" card pops in when the dashboard opens. */
+@keyframes sw-pop {
+  0% { transform: scale(0.94) rotate(-1.5deg); opacity: 0; }
+  60% { transform: scale(1.02) rotate(0.5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.sw-pop { animation: sw-pop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-pop { animation: none; }
+  html { scroll-behavior: auto; }
+  * { transition-duration: 0.01ms !important; }
 }

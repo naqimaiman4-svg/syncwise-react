@@ -1,14 +1,4 @@
-function formatDeadline(dueDate) {
-  if (!dueDate) return "No deadline";
-  const dateObj = typeof dueDate.toDate === "function" ? dueDate.toDate() : new Date(dueDate);
-  if (Number.isNaN(dateObj.getTime())) return String(dueDate);
-  return dateObj.toLocaleString("en-MY", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
+import { PRIORITY_STYLES, formatDue, subjectStyle } from "../utils/subjectStyle";
 
 export default function DashboardPage({
   tasks = [],
@@ -17,140 +7,169 @@ export default function DashboardPage({
   onRecalculate,
   onOpenAddTask,
 }) {
-  const totalTargetHours = goals.reduce(
-    (sum, g) => sum + (Number(g.targetHours) || 0),
-    0
-  );
-  const progressHours = goals.reduce(
-    (sum, g) => sum + (Number(g.progressHours) || 0),
-    0
-  );
-  const activeTasksCount = tasks.filter(
-    (t) => (t.status || "Pending") !== "Completed"
-  ).length;
+  const totalTargetHours = goals.reduce((sum, g) => sum + (Number(g.targetHours) || 0), 0);
+  const progressHours = goals.reduce((sum, g) => sum + (Number(g.progressHours) || 0), 0);
+  const activeTasksCount = tasks.filter((t) => (t.status || "Pending") !== "Completed").length;
+  const completedCount = tasks.length - activeTasksCount;
 
   const progressPct =
     totalTargetHours > 0
       ? Math.min(100, Math.round((progressHours / totalTargetHours) * 100))
       : 0;
+  const donePct = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
+
+  const [upNext, ...queue] = recommendedTasks;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Total Study Target
-          </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {totalTargetHours.toFixed(1)} hrs
-          </p>
-          <div className="mt-3 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-            <div className="h-full bg-slate-900 w-full" />
+    <div className="space-y-8">
+      {/* Up next: the one thing to do right now */}
+      {upNext ? (
+        <section
+          aria-labelledby="up-next-title"
+          className="sw-pop rounded-[2rem] bg-lemon text-ink p-6 md:p-8 shadow-[0_8px_0_#e0b400]"
+        >
+          <p className="font-display font-semibold text-lg">Up next</p>
+          <h2
+            id="up-next-title"
+            className="mt-1 text-3xl md:text-5xl font-bold leading-tight max-w-3xl"
+          >
+            {upNext.title}
+          </h2>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <span className="sw-chip bg-white text-ink">
+              <span className={`w-2.5 h-2.5 rounded-full ${subjectStyle(upNext.subjectName).dot}`} />
+              {upNext.subjectName}
+            </span>
+            <span className="sw-chip bg-white text-ink">Due {formatDue(upNext.dueDate)}</span>
+            <span className="sw-chip bg-white text-ink">
+              {Number(upNext.estDuration || 0).toFixed(1)} hrs
+            </span>
+            <span className="sw-chip bg-ink text-white">{upNext.reason}</span>
           </div>
+
+          {onRecalculate && queue.length === 0 && (
+            <button
+              type="button"
+              onClick={onRecalculate}
+              className="sw-btn-secondary mt-6 px-5 py-2.5 text-sm"
+            >
+              ↻ Re-rank
+            </button>
+          )}
+        </section>
+      ) : (
+        <section className="sw-pop rounded-[2rem] bg-lemon text-ink p-6 md:p-8 shadow-[0_8px_0_#e0b400]">
+          <h2 className="text-3xl md:text-4xl font-bold">Nothing on your list yet</h2>
+          <p className="mt-2 max-w-xl">
+            Add your first task and SyncWise will tell you what to study next.
+          </p>
+          {onOpenAddTask && (
+            <button
+              type="button"
+              onClick={onOpenAddTask}
+              className="sw-btn-primary mt-5 px-6 py-3 text-sm"
+            >
+              + Add your first task
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* Stats: three different tiles, not three identical cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div className="rounded-3xl bg-sky/15 p-5">
+          <p className="font-semibold text-[#1d5fb0]">Study target</p>
+          <p className="mt-1 font-display text-4xl font-bold">
+            {totalTargetHours.toFixed(1)}
+            <span className="text-xl font-semibold"> hrs</span>
+          </p>
+          <p className="mt-1 text-sm text-ink-soft">
+            across {goals.length} {goals.length === 1 ? "goal" : "goals"}
+          </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Progress Hours
+        <div className="col-span-2 order-first md:col-span-1 md:order-none rounded-[2rem] bg-mint/15 p-5">
+          <p className="font-semibold text-[#0b6b58]">Hours logged</p>
+          <p className="mt-1 font-display text-4xl font-bold">
+            {progressHours.toFixed(1)}
+            <span className="text-xl font-semibold"> hrs</span>
           </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {progressHours.toFixed(1)} hrs
-          </p>
-          <div className="mt-3 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-            <div
-              className="h-full bg-emerald-600 transition-all"
-              style={{ width: `${progressPct}%` }}
-            />
+          <div
+            className="mt-3 h-3 w-full rounded-full bg-white overflow-hidden"
+            role="progressbar"
+            aria-valuenow={progressPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Goal hours logged"
+          >
+            <div className="h-full rounded-full bg-mint transition-all" style={{ width: `${progressPct}%` }} />
           </div>
+          <p className="mt-1.5 text-sm text-ink-soft">{progressPct}% of your target</p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Active Tasks
+        <div className="rounded-3xl bg-bubblegum/15 p-5">
+          <p className="font-semibold text-[#b01f6c]">Active tasks</p>
+          <p className="mt-1 font-display text-4xl font-bold">{activeTasksCount}</p>
+          <p className="mt-1 text-sm text-ink-soft">
+            {completedCount} done ({donePct}%)
           </p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {activeTasksCount} {activeTasksCount === 1 ? "Task" : "Tasks"}
-          </p>
-          <div className="mt-3 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-            <div
-              className="h-full bg-blue-600 transition-all"
-              style={{ width: `${Math.min(100, activeTasksCount * 20)}%` }}
-            />
-          </div>
         </div>
       </div>
 
-      <section className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+      {/* The rest of the ranked queue */}
+      <section aria-labelledby="queue-title">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 className="text-base font-bold text-slate-900">
-            Rule-Based Recommended Tasks
+          <h2 id="queue-title" className="text-2xl font-bold">
+            Then, in this order
           </h2>
-          <div className="flex items-center gap-2">
-            {onRecalculate && (
-              <button
-                type="button"
-                onClick={onRecalculate}
-                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-              >
-                ↻ Re-rank Now
-              </button>
-            )}
-            {onOpenAddTask && (
-              <button
-                type="button"
-                onClick={onOpenAddTask}
-                className="rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 cursor-pointer"
-              >
-                + Add Task
-              </button>
-            )}
-          </div>
+          {onRecalculate && queue.length > 0 && (
+            <button
+              type="button"
+              onClick={onRecalculate}
+              className="sw-btn-secondary px-4 py-2 text-sm"
+            >
+              ↻ Re-rank
+            </button>
+          )}
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
-                <th className="py-2.5 pr-4">Task Name</th>
-                <th className="py-2.5 px-4">Course</th>
-                <th className="py-2.5 px-4">Deadline</th>
-                <th className="py-2.5 px-4">Est. Time</th>
-                <th className="py-2.5 pl-4">Engine Reason Badge</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {recommendedTasks.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-6 text-center text-slate-500">
-                    No pending tasks to recommend right now. Add a task to see rule-based rankings.
-                  </td>
-                </tr>
-              ) : (
-                recommendedTasks.map((task) => (
-                  <tr key={task.id} className="hover:bg-slate-50">
-                    <td className="py-3 pr-4 font-semibold text-slate-900">
-                      {task.title}
-                    </td>
-                    <td className="py-3 px-4 text-slate-700">
-                      {task.subjectName}
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {formatDeadline(task.dueDate)}
-                    </td>
-                    <td className="py-3 px-4 text-slate-700">
-                      {Number(task.estDuration || 0).toFixed(1)} hrs
-                    </td>
-                    <td className="py-3 pl-4">
-                      <span className="inline-block rounded-full bg-slate-900 text-white px-2.5 py-0.5 text-xs font-medium">
-                        {task.reason}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        {queue.length === 0 ? (
+          <div className="sw-card p-6 text-ink-soft">
+            {upNext
+              ? "That's everything for now. Add more tasks to build your queue."
+              : "Your ranked queue will show up here once you add tasks."}
+          </div>
+        ) : (
+          <ol className="space-y-3">
+            {queue.map((task, index) => {
+              const prio = PRIORITY_STYLES[task.priority || "Medium"] || PRIORITY_STYLES.Medium;
+              const subj = subjectStyle(task.subjectName);
+              return (
+                <li
+                  key={task.id}
+                  className="sw-card flex flex-wrap items-center gap-x-4 gap-y-2 p-4 pl-5 relative overflow-hidden"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 top-0 bottom-0 w-2 ${prio.stripe}`}
+                  />
+                  <span className="w-9 h-9 shrink-0 rounded-full bg-paper font-display font-bold flex items-center justify-center text-ink">
+                    {index + 2}
+                  </span>
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="font-bold truncate">{task.title}</p>
+                    <p className="text-sm text-ink-soft">
+                      Due {formatDue(task.dueDate)} · {Number(task.estDuration || 0).toFixed(1)} hrs
+                    </p>
+                  </div>
+                  <span className={`sw-chip ${subj.chip}`}>{task.subjectName}</span>
+                  <span className="sw-chip bg-grape/12 text-grape-deep">{task.reason}</span>
+                </li>
+              );
+            })}
+          </ol>
+        )}
       </section>
     </div>
   );

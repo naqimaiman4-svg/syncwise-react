@@ -64,108 +64,162 @@ export default function LoginPage({ onSuccess }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-between p-6 text-slate-900">
-      <header className="text-lg font-bold tracking-tight">SyncWise.</header>
-
-      <div className="mx-auto w-full max-w-md bg-white border border-slate-200 rounded-xl p-7 shadow-sm">
-        <h1 className="text-xl font-bold text-center mb-6">
-          {isRegister ? "SyncWise — Create Account" : "SyncWise - Login"}
-        </h1>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {isRegister && (
-            <>
-              <div>
-                <label className="block text-sm font-medium mb-1">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Naqim Aiman"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-slate-900"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-1">Programme</label>
-                <input
-                  type="text"
-                  value={programme}
-                  onChange={(e) => setProgramme(e.target.value)}
-                  placeholder="CDCS240"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-slate-900"
-                />
-              </div>
-            </>
-          )}
-
-          <div>
-            <label className="block text-sm font-medium mb-1">Email</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-slate-900"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">Password</label>
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:border-slate-900"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-slate-950 text-white py-2.5 text-sm font-semibold hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
+    <div className="min-h-screen grid md:grid-cols-2 bg-paper text-ink">
+      {/* Brand panel */}
+      <aside className="hidden md:flex flex-col justify-between bg-grape text-white p-10 relative overflow-hidden">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="w-12 h-12 rounded-2xl bg-lemon text-ink font-display font-bold text-2xl flex items-center justify-center -rotate-6 shadow-[0_4px_0_rgba(0,0,0,0.18)]"
           >
-            {loading ? "Please wait..." : isRegister ? "Create Account" : "Sign In"}
-          </button>
-        </form>
-
-        <div className="mt-4 text-center">
-          <button
-            type="button"
-            onClick={() => {
-              setIsRegister(!isRegister);
-              setErrorMsg("");
-              setStatusMsg("");
-            }}
-            className="text-xs text-blue-600 hover:underline cursor-pointer"
-          >
-            {isRegister
-              ? "Already have an account? Sign in"
-              : "Forgot password? Create account"}
-          </button>
+            S
+          </span>
+          <span className="font-display font-bold text-2xl">SyncWise</span>
         </div>
 
-        {statusMsg && (
-          <div className="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 text-center">
-            {statusMsg}
+        <div className="relative z-10">
+          <h2 className="font-display text-5xl font-bold leading-tight max-w-md">
+            Stop wondering what to study next.
+          </h2>
+          <p className="mt-4 text-lg text-white/85 max-w-md">
+            Add your tasks and goals. SyncWise ranks them by deadline, priority and workload, so
+            you always know what to do first.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-2">
+            <span className="sw-chip bg-bubblegum text-white text-sm">🔥 Urgent &amp; high priority</span>
+            <span className="sw-chip bg-lemon text-ink text-sm">⚡ Due soon</span>
+            <span className="sw-chip bg-mint text-ink text-sm">🌱 Early prep</span>
           </div>
-        )}
+        </div>
 
-        {errorMsg && (
-          <div className="mt-4 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 text-center">
-            {errorMsg}
+        <p className="text-sm text-white/70">SyncWise cloud study planner</p>
+
+        <span aria-hidden="true" className="absolute -bottom-24 -right-16 w-72 h-72 rounded-full bg-tangerine/90" />
+        <span aria-hidden="true" className="absolute top-1/3 -right-10 w-28 h-28 rounded-3xl rotate-12 bg-sky/90" />
+      </aside>
+
+      {/* Form */}
+      <main className="flex items-center justify-center p-6">
+        <div className="w-full max-w-md">
+          <div className="md:hidden flex items-center gap-2 mb-6">
+            <span
+              aria-hidden="true"
+              className="w-10 h-10 rounded-xl bg-grape text-white font-display font-bold text-xl flex items-center justify-center -rotate-6"
+            >
+              S
+            </span>
+            <span className="font-display font-bold text-xl">SyncWise</span>
           </div>
-        )}
-      </div>
 
-      <footer className="text-center text-xs text-slate-400">
-        SyncWise Client-Cloud Study Planner
-      </footer>
+          <h1 className="text-4xl font-bold">
+            {isRegister ? "Create your account" : "Welcome back"}
+          </h1>
+          <p className="mt-1 mb-6 text-ink-soft">
+            {isRegister
+              ? "It takes a minute. Then you can add your first task."
+              : "Log in to see what's next on your list."}
+          </p>
+
+          <form onSubmit={handleSubmit} className="sw-card p-6 space-y-4">
+            {isRegister && (
+              <>
+                <div>
+                  <label htmlFor="fullName" className="sw-label">Full name</label>
+                  <input
+                    id="fullName"
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Naqim Aiman"
+                    className="sw-input"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="programme" className="sw-label">Programme</label>
+                  <input
+                    id="programme"
+                    type="text"
+                    value={programme}
+                    onChange={(e) => setProgramme(e.target.value)}
+                    placeholder="CDCS240"
+                    className="sw-input"
+                  />
+                </div>
+              </>
+            )}
+
+            <div>
+              <label htmlFor="email" className="sw-label">Email</label>
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="sw-input"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="sw-label">Password</label>
+              <input
+                id="password"
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 6 characters"
+                className="sw-input"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="sw-btn-primary w-full py-3 text-base"
+            >
+              {loading ? "One moment..." : isRegister ? "Create account" : "Log in"}
+            </button>
+
+            {statusMsg && (
+              <div
+                role="status"
+                className="rounded-2xl bg-mint/15 px-4 py-2.5 text-sm font-semibold text-[#0b6b58] text-center"
+              >
+                {statusMsg}
+              </div>
+            )}
+
+            {errorMsg && (
+              <div
+                role="alert"
+                className="rounded-2xl bg-bubblegum/15 px-4 py-2.5 text-sm font-semibold text-[#b01f6c] text-center"
+              >
+                {errorMsg}
+              </div>
+            )}
+          </form>
+
+          <p className="mt-5 text-center text-sm text-ink-soft">
+            {isRegister ? "Already have an account?" : "New to SyncWise?"}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setIsRegister(!isRegister);
+                setErrorMsg("");
+                setStatusMsg("");
+              }}
+              className="font-bold text-grape-deep underline underline-offset-4 cursor-pointer"
+            >
+              {isRegister ? "Log in" : "Create an account"}
+            </button>
+          </p>
+        </div>
+      </main>
     </div>
   );
 }

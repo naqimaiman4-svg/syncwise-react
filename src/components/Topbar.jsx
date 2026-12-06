@@ -1,42 +1,45 @@
 const VIEW_TITLES = {
-  dashboard: "SyncWise Dashboard",
-  goals: "Goals & Milestones Overview",
-  tasks: "Tasks & Subjects Manager",
-  analytics: "Study Progress & Analytics",
-  rules: "Rule-Based Engine Settings",
-  settings: "Account & Sync Preferences",
+  dashboard: { title: "Your study plan", sub: "Here's what to tackle next." },
+  goals: { title: "Goals", sub: "Set a target, log hours, tick off milestones." },
+  tasks: { title: "Tasks & subjects", sub: "Everything on your plate, in one place." },
+  analytics: { title: "Analytics", sub: "See where your study time is going." },
+  rules: { title: "Ranking rules", sub: "Choose what matters most when SyncWise picks your next task." },
+  settings: { title: "Settings", sub: "Your profile, sync and sign-out." },
 };
 
 export default function Topbar({ activeView, liveSync, onOpenAddTask }) {
-  const title = VIEW_TITLES[activeView] || "SyncWise";
+  const { title, sub } = VIEW_TITLES[activeView] || { title: "SyncWise", sub: "" };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-4">
-      <h1 className="text-lg font-bold text-slate-900 truncate">{title}</h1>
+    <header className="px-4 md:px-8 pt-6 md:pt-8 flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="text-3xl md:text-4xl font-bold text-ink">{title}</h1>
+        <p className="mt-1 text-ink-soft">{sub}</p>
+      </div>
 
       <div className="flex items-center gap-3">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border ${
+          className={`sw-chip border-2 ${
             liveSync
-              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-              : "bg-slate-100 text-slate-600 border-slate-200"
+              ? "bg-mint/15 text-[#0b6b58] border-mint/30"
+              : "bg-white text-ink-soft border-line"
           }`}
         >
           <span
-            className={`w-2 h-2 rounded-full ${
-              liveSync ? "bg-emerald-500 animate-pulse" : "bg-slate-400"
+            className={`w-2.5 h-2.5 rounded-full ${
+              liveSync ? "bg-mint animate-pulse" : "bg-ink-soft/50"
             }`}
           />
-          {liveSync ? "Live Sync" : "Sync Paused"}
+          {liveSync ? "Live sync on" : "Sync paused"}
         </span>
 
         {onOpenAddTask && (
           <button
             type="button"
             onClick={onOpenAddTask}
-            className="rounded-lg bg-slate-950 text-white px-3.5 py-1.5 text-xs font-semibold hover:bg-slate-800 cursor-pointer"
+            className="sw-btn-primary px-5 py-2.5 text-sm"
           >
-            + Add Task
+            + Add task
           </button>
         )}
       </div>
