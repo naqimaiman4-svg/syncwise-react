@@ -12,6 +12,8 @@ import { subjectStyle } from "../utils/subjectStyle";
 export default function GoalsPage({ userId, goals = [], onNotify }) {
   const [title, setTitle] = useState("");
   const [targetHours, setTargetHours] = useState("20");
+  const [targetDate, setTargetDate] = useState("");
+  const [status, setStatus] = useState("Active");
   const [milestoneText, setMilestoneText] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -34,6 +36,8 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
       await addDoc(collection(db, "users", userId, "goals"), {
         title: cleanTitle,
         targetHours: Math.max(1, Number(targetHours) || 10),
+        targetDate: targetDate || "",
+        status: status || "Active",
         progressHours: 0,
         milestones,
         createdAt: serverTimestamp(),
@@ -41,6 +45,8 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
 
       setTitle("");
       setTargetHours("20");
+      setTargetDate("");
+      setStatus("Active");
       setMilestoneText("");
       if (onNotify) onNotify(`Created goal "${cleanTitle}".`);
     } finally {
@@ -58,6 +64,15 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
     if (onNotify) onNotify(`Logged +${deltaHours}h toward "${goal.title}".`);
   };
 
+  const handleToggleStatus = async (goal) => {
+    if (!userId || !goal.id) return;
+    const nextStatus = goal.status === "Completed" ? "Active" : "Completed";
+    await updateDoc(doc(db, "users", userId, "goals", goal.id), {
+      status: nextStatus,
+    });
+    if (onNotify) onNotify(`Marked "${goal.title}" as ${nextStatus}.`);
+  };
+
   const handleToggleMilestone = async (goal, milestoneId) => {
     if (!userId || !goal.id) return;
     const updated = (goal.milestones || []).map((m) =>
@@ -72,7 +87,7 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
     <div className="space-y-8">
       <section className="sw-card p-6">
         <h2 className="text-2xl font-bold mb-4">Set a new goal</h2>
-        <form onSubmit={handleCreateGoal} className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <form onSubmit={handleCreateGoal} className="grid grid-cols-1 md:grid-cols-6 gap-3">
           <input
             type="text"
             required
@@ -93,6 +108,22 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
             aria-label="Target hours"
             className="sw-input"
           />
+          <input
+            type="date"
+            value={targetDate}
+            onChange={(e) => setTargetDate(e.target.value)}
+            aria-label="Target date"
+            className="sw-input"
+          />
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            aria-label="Goal status"
+            className="sw-input"
+          >
+            <option value="Active">Active</option>
+            <option value="Completed">Completed</option>
+          </select>
           <button type="submit" disabled={saving} className="sw-btn-primary px-4 py-2 text-sm">
             {saving ? "Saving..." : "+ Add goal"}
           </button>
@@ -102,7 +133,7 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
             onChange={(e) => setMilestoneText(e.target.value)}
             placeholder="Milestones, separated by commas (e.g. Outline, Draft, Review)"
             aria-label="Milestones"
-            className="sw-input md:col-span-4"
+            className="sw-input md:col-span-6"
           />
         </form>
       </section>
@@ -121,15 +152,32 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
             const target = Number(goal.targetHours) || 1;
             const current = Number(goal.progressHours) || 0;
             const pct = Math.min(100, Math.round((current / target) * 100));
+            const goalStatus = goal.status || "Active";
+            const isCompleted = goalStatus === "Completed";
             const color = subjectStyle(goal.title);
 
             return (
-              <article key={goal.id} className="sw-card p-5 space-y-4">
+              <article
+                key={goal.id}
+                className={`sw-card p-5 space-y-4 ${isCompleted ? "opacity-80" : ""}`}
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="text-xl font-semibold">{goal.title}</h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-xl font-semibold">{goal.title}</h3>
+                      <span
+                        className={`sw-chip text-xs ${
+                          isCompleted
+                            ? "bg-mint/15 text-[#0b6b58]"
+                            : "bg-sky/15 text-[#1d5fb0]"
+                        }`}
+                      >
+                        {goalStatus}
+                      </span>
+                    </div>
                     <p className="text-sm text-ink-soft mt-0.5">
                       {current.toFixed(1)} of {target.toFixed(1)} hrs
+                      {goal.targetDate ? ` · Target: ${goal.targetDate}` : ""}
                     </p>
                   </div>
                   <p className="font-display text-3xl font-bold shrink-0">{pct}%</p>
@@ -146,13 +194,22 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
                   <div className={`h-full rounded-full transition-all ${color.bar}`} style={{ width: `${pct}%` }} />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleLogHours(goal, 1)}
-                  className="sw-btn-secondary px-4 py-1.5 text-sm"
-                >
-                  Log +1 hr
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleLogHours(goal, 1)}
+                    className="sw-btn-secondary px-4 py-1.5 text-sm"
+                  >
+                    Log +1 hr
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleStatus(goal)}
+                    className="sw-btn-secondary px-4 py-1.5 text-sm"
+                  >
+                    {isCompleted ? "Set Active" : "Mark Completed"}
+                  </button>
+                </div>
 
                 {Array.isArray(goal.milestones) && goal.milestones.length > 0 && (
                   <ul className="space-y-2 pt-3 border-t-2 border-line">

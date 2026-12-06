@@ -4,11 +4,21 @@ import {
   collection,
   deleteDoc,
   doc,
+  increment,
   serverTimestamp,
+  setDoc,
   updateDoc,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { PRIORITY_STYLES, formatDue, subjectStyle } from "../utils/subjectStyle";
+
+function getTodayDateKey() {
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
 
 export default function TasksPage({
   userId,
@@ -43,10 +53,34 @@ export default function TasksPage({
 
   const handleToggleStatus = async (task) => {
     if (!userId || !task.id) return;
-    const nextStatus = task.status === "Completed" ? "Pending" : "Completed";
-    await updateDoc(doc(db, "users", userId, "tasks", task.id), {
-      status: nextStatus,
-    });
+    const isCurrentlyCompleted = task.status === "Completed";
+    const nextStatus = isCurrentlyCompleted ? "Pending" : "Completed";
+    const dateKey = getTodayDateKey();
+    const hours = Number(task.estDuration) || 0;
+
+    if (nextStatus === "Completed") {
+      await updateDoc(doc(db, "users", userId, "tasks", task.id), {
+        status: "Completed",
+        completedAt: serverTimestamp(),
+        completedDateKey: dateKey,
+      });
+
+      await setDoc(
+        doc(db, "users", userId, "progress", dateKey),
+        {
+          date: dateKey,
+          hoursStudied: increment(hours),
+          taskCompleted: increment(1),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } else {
+      await updateDoc(doc(db, "users", userId, "tasks", task.id), {
+        status: "Pending",
+      });
+    }
+
     if (onNotify) onNotify(`Marked "${task.title}" as ${nextStatus}.`);
   };
 
@@ -122,7 +156,6 @@ export default function TasksPage({
             ))}
           </select>
         </div>
-
       </div>
 
       {/* Task list */}

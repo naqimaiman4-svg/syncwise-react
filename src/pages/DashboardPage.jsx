@@ -1,12 +1,24 @@
+import { useEffect, useRef } from "react";
+import { db } from "../firebase/config";
+import {
+  planDailyRecommendations,
+  saveRecommendationsToFirestore,
+} from "../engine/ruleEngine";
 import { PRIORITY_STYLES, formatDue, subjectStyle } from "../utils/subjectStyle";
 
 export default function DashboardPage({
+  userId,
   tasks = [],
   goals = [],
+  subjects = [],
+  profile = null,
   recommendedTasks = [],
   onRecalculate,
   onOpenAddTask,
+  onNotify,
 }) {
+  const lastSavedKeyRef = useRef("");
+
   const totalTargetHours = goals.reduce((sum, g) => sum + (Number(g.targetHours) || 0), 0);
   const progressHours = goals.reduce((sum, g) => sum + (Number(g.progressHours) || 0), 0);
   const activeTasksCount = tasks.filter((t) => (t.status || "Pending") !== "Completed").length;
@@ -18,7 +30,45 @@ export default function DashboardPage({
       : 0;
   const donePct = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
 
-  const [upNext, ...queue] = recommendedTasks;
+  const dailyMaxHours = Number(profile?.settings?.dailyMaxHours) || 6;
+  const dailyPlan = planDailyRecommendations(recommendedTasks, dailyMaxHours);
+  const activeQueue =
+    dailyPlan.recommended.length > 0 ? dailyPlan.recommended : recommendedTasks;
+
+  const [upNext, ...queue] = activeQueue;
+
+  useEffect(() => {
+    if (!userId || dailyPlan.recommended.length === 0) return;
+    const signature = JSON.stringify({
+      userId,
+      dailyMaxHours: dailyPlan.maxHours,
+      ids: dailyPlan.recommended.map((item) => `${item.id}:${item.score}:${item.rank}`),
+    });
+    if (signature === lastSavedKeyRef.current) return;
+    lastSavedKeyRef.current = signature;
+
+    saveRecommendationsToFirestore(db, userId, dailyPlan.recommended, {
+      dailyMaxHours: dailyPlan.maxHours,
+      usedHours: dailyPlan.usedHours,
+    }).catch(() => {});
+  }, [userId, dailyPlan]);
+
+  const handleRecalculateClick = async () => {
+    if (onRecalculate) {
+      await onRecalculate();
+    }
+    if (userId && dailyPlan.recommended.length > 0) {
+      await saveRecommendationsToFirestore(db, userId, dailyPlan.recommended, {
+        dailyMaxHours: dailyPlan.maxHours,
+        usedHours: dailyPlan.usedHours,
+      });
+      if (onNotify) {
+        onNotify(
+          `Saved ${dailyPlan.recommended.length} daily recommendations (${dailyPlan.usedHours}/${dailyPlan.maxHours} hrs).`
+        );
+      }
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -48,10 +98,10 @@ export default function DashboardPage({
             <span className="sw-chip bg-ink text-white">{upNext.reason}</span>
           </div>
 
-          {onRecalculate && queue.length === 0 && (
+          {queue.length === 0 && (
             <button
               type="button"
-              onClick={onRecalculate}
+              onClick={handleRecalculateClick}
               className="sw-btn-secondary mt-6 px-5 py-2.5 text-sm"
             >
               ↻ Re-rank
@@ -120,18 +170,26 @@ export default function DashboardPage({
       {/* The rest of the ranked queue */}
       <section aria-labelledby="queue-title">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 id="queue-title" className="text-2xl font-bold">
-            Then, in this order
-          </h2>
-          {onRecalculate && queue.length > 0 && (
-            <button
-              type="button"
-              onClick={onRecalculate}
-              className="sw-btn-secondary px-4 py-2 text-sm"
-            >
-              ↻ Re-rank
-            </button>
-          )}
+          <div>
+            <h2 id="queue-title" className="text-2xl font-bold">
+              Then, in this order
+            </h2>
+            {activeQueue.length > 0 && (
+              <p className="text-sm text-ink-soft">
+                Daily plan: {dailyPlan.usedHours.toFixed(1)} / {dailyPlan.maxHours.toFixed(1)} hrs cap
+                {dailyPlan.deferred.length > 0
+                  ? ` · ${dailyPlan.deferred.length} deferred for later`
+                  : ""}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleRecalculateClick}
+            className="sw-btn-secondary px-4 py-2 text-sm"
+          >
+            ↻ Re-rank
+          </button>
         </div>
 
         {queue.length === 0 ? (

@@ -1,7 +1,76 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { collection, onSnapshot } from "firebase/firestore";
+import { auth, db } from "../firebase"; // adjust import path if firebase exports differ
 import { subjectStyle } from "../utils/subjectStyle";
 
+const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function getCurrentWeekDays() {
+  const now = new Date();
+  const dayOfWeek = now.getDay(); // 0 = Sun, 1 = Mon ...
+  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const monday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() + diffToMonday
+  );
+
+  return DAY_LABELS.map((label, index) => {
+    const d = new Date(
+      monday.getFullYear(),
+      monday.getMonth(),
+      monday.getDate() + index
+    );
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return {
+      label,
+      dateKey: `${yyyy}-${mm}-${dd}`,
+    };
+  });
+}
+
+function formatCompletedDate(task) {
+  if (task.completedDateKey) return task.completedDateKey;
+  if (task.completedAt?.toDate) {
+    return task.completedAt.toDate().toISOString().slice(0, 10);
+  }
+  if (task.updatedAt?.toDate) {
+    return task.updatedAt.toDate().toISOString().slice(0, 10);
+  }
+  return "Completed";
+}
+
 export default function AnalyticsPage({ tasks = [], goals = [], subjects = [] }) {
+  const [progressDocs, setProgressDocs] = useState([]);
+  const [uid, setUid] = useState(() => auth.currentUser?.uid || null);
+
+  useEffect(() => {
+    const unsubAuth = auth.onAuthStateChanged((user) => {
+      setUid(user?.uid || null);
+    });
+    return () => unsubAuth();
+  }, []);
+
+  useEffect(() => {
+    if (!uid) {
+      setProgressDocs([]);
+      return;
+    }
+
+    const progressRef = collection(db, "users", uid, "progress");
+    const unsubProgress = onSnapshot(progressRef, (snapshot) => {
+      const items = snapshot.docs.map((docSnap) => ({
+        id: docSnap.id,
+        ...docSnap.data(),
+      }));
+      setProgressDocs(items);
+    });
+
+    return () => unsubProgress();
+  }, [uid]);
+
   const subjectMap = useMemo(() => {
     const map = {};
     for (const s of subjects) {
@@ -43,6 +112,32 @@ export default function AnalyticsPage({ tasks = [], goals = [], subjects = [] })
       ...subjectEntries.map(([, hrs]) => hrs)
     );
 
+    const progressByDate = {};
+    for (const docItem of progressDocs) {
+      const key = docItem.date || docItem.id;
+      if (key) {
+        progressByDate[key] = docItem;
+      }
+    }
+
+    const weekDays = getCurrentWeekDays().map((day) => {
+      const record = progressByDate[day.dateKey];
+      return {
+        ...day,
+        hoursStudied: Number(record?.hoursStudied) || 0,
+        taskCompleted: Number(record?.taskCompleted) || 0,
+      };
+    });
+
+    const weeklyProgressHours = weekDays.reduce(
+      (sum, d) => sum + d.hoursStudied,
+      0
+    );
+    const maxDailyHours = Math.max(
+      1,
+      ...weekDays.map((d) => d.hoursStudied)
+    );
+
     return {
       completedCount: completedTasks.length,
       pendingCount: pendingTasks.length,
@@ -50,14 +145,19 @@ export default function AnalyticsPage({ tasks = [], goals = [], subjects = [] })
       plannedHours,
       completedTaskHours,
       loggedGoalHours,
+      weeklyProgressHours,
       completedTasks,
       subjectEntries,
       maxSubjectHours,
+      weekDays,
+      maxDailyHours,
     };
-  }, [tasks, goals, subjectMap]);
+  }, [tasks, goals, subjects, subjectMap, progressDocs]);
 
   const completionPct =
-    stats.totalTasks > 0 ? Math.round((stats.completedCount / stats.totalTasks) * 100) : 0;
+    stats.totalTasks > 0
+      ? Math.round((stats.completedCount / stats.totalTasks) * 100)
+      : 0;
 
   return (
     <div className="space-y-8">
@@ -100,6 +200,39 @@ export default function AnalyticsPage({ tasks = [], goals = [], subjects = [] })
         </div>
       </div>
 
+      <section className="sw-card p-6 space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-2xl font-bold">Daily Study Hours</h2>
+          <span className="text-sm font-semibold text-ink-soft">
+            Mon–Sun • {stats.weeklyProgressHours.toFixed(1)} hrs logged this week
+          </span>
+        </div>
+
+        <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end pt-4">
+          {stats.weekDays.map((day) => {
+            const heightPct =
+              day.hoursStudied > 0
+                ? Math.max(8, Math.min(100, Math.round((day.hoursStudied / stats.maxDailyHours) * 100)))
+                : 0;
+            return (
+              <div key={day.dateKey} className="flex flex-col items-center gap-2">
+                <span className="text-xs font-semibold text-ink-soft">
+                  {day.hoursStudied.toFixed(1)}h
+                </span>
+                <div className="w-full max-w-[44px] h-40 rounded-2xl bg-paper flex items-end p-1 overflow-hidden">
+                  <div
+                    className="w-full rounded-xl bg-indigo-600 transition-all"
+                    style={{ height: `${heightPct}%` }}
+                    title={`${day.label} (${day.dateKey}): ${day.hoursStudied.toFixed(1)} hrs (${day.taskCompleted} tasks)`}
+                  />
+                </div>
+                <span className="text-xs sm:text-sm font-bold">{day.label}</span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="sw-card p-6 space-y-4">
           <h2 className="text-2xl font-bold">Workload by subject</h2>
@@ -138,6 +271,7 @@ export default function AnalyticsPage({ tasks = [], goals = [], subjects = [] })
             <ul className="space-y-2">
               {stats.completedTasks.map((task) => {
                 const label = subjectMap[task.subjectId] || task.subjectId || "General";
+                const completedDate = formatCompletedDate(task);
                 return (
                   <li
                     key={task.id}
@@ -145,7 +279,10 @@ export default function AnalyticsPage({ tasks = [], goals = [], subjects = [] })
                   >
                     <div className="min-w-0">
                       <p className="font-bold truncate">{task.title}</p>
-                      <span className={`sw-chip mt-1 ${subjectStyle(label).chip}`}>{label}</span>
+                      <div className="flex flex-wrap items-center gap-2 mt-1">
+                        <span className={`sw-chip ${subjectStyle(label).chip}`}>{label}</span>
+                        <span className="text-xs text-ink-soft">{completedDate}</span>
+                      </div>
                     </div>
                     <span className="sw-chip bg-mint/15 text-[#0b6b58] shrink-0">
                       {Number(task.estDuration || 0).toFixed(1)} hrs
