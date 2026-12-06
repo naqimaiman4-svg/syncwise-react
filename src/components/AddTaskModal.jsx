@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { addDoc, collection, serverTimestamp, Timestamp } from "firebase/firestore";
 import { db } from "../firebase/config";
 
@@ -11,28 +11,20 @@ const DEFAULT_FORM = {
   prefTime: "Evening (18:00 - 21:00)",
 };
 
-export default function AddTaskModal({
-  isOpen,
-  onClose,
-  userId,
-  subjects = [],
-  onSaved,
-}) {
-  const [form, setForm] = useState(DEFAULT_FORM);
+// The form is only mounted while the modal is open, so its state starts fresh
+// each time (no reset effect needed).
+export default function AddTaskModal({ isOpen, ...props }) {
+  if (!isOpen) return null;
+  return <AddTaskForm {...props} />;
+}
+
+function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
+  const [form, setForm] = useState(() => ({
+    ...DEFAULT_FORM,
+    subjectId: subjects[0]?.id || "",
+  }));
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-
-  useEffect(() => {
-    if (isOpen) {
-      setErrorMsg("");
-      setForm((prev) => ({
-        ...DEFAULT_FORM,
-        subjectId: prev.subjectId || subjects[0]?.id || "",
-      }));
-    }
-  }, [isOpen, subjects]);
-
-  if (!isOpen) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;

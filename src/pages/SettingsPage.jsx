@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../firebase/config";
 
@@ -14,10 +14,13 @@ export default function SettingsPage({
   const [programme, setProgramme] = useState("CDCS240");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  // Sync form fields when the profile/user changes (during render, not in an effect).
+  const [synced, setSynced] = useState({ profile: undefined, user: undefined });
+  if (synced.profile !== profile || synced.user !== user) {
+    setSynced({ profile, user });
     setFullName(profile?.fullName || user?.displayName || "");
     setProgramme(profile?.programme || "CDCS240");
-  }, [profile, user]);
+  }
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();

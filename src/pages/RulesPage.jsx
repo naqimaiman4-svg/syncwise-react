@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { DEFAULT_RULE_WEIGHTS } from "../engine/ruleEngine";
@@ -32,7 +32,11 @@ export default function RulesPage({ userId, profile, onNotify }) {
   const [dailyMaxHours, setDailyMaxHours] = useState("6");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  // Sync form state when the profile snapshot changes. Done during render
+  // (React's recommended pattern) instead of in an effect to avoid extra renders.
+  const [syncedProfile, setSyncedProfile] = useState(undefined);
+  if (profile !== syncedProfile) {
+    setSyncedProfile(profile);
     const savedSettings = profile?.settings;
     if (savedSettings?.weights) {
       setWeights({
@@ -48,7 +52,7 @@ export default function RulesPage({ userId, profile, onNotify }) {
     if (savedSettings?.dailyMaxHours != null) {
       setDailyMaxHours(String(savedSettings.dailyMaxHours));
     }
-  }, [profile]);
+  }
 
   const totalWeight =
     Number(weights.deadline) +

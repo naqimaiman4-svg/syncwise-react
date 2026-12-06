@@ -1,16 +1,94 @@
-# React + Vite
+# SyncWise
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A smart study planner that tells you **what to study next**. Add your tasks, set your goals, and SyncWise ranks your to-do list using a transparent, adjustable rule engine, synced live across devices with Firebase.
 
-Currently, two official plugins are available:
+Built with React 19, Vite, Tailwind CSS 4 and Firebase (Auth + Firestore).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **Dashboard**: top recommended tasks, progress summary, one-click re-ranking
+- **Tasks**: add, edit and complete tasks with subject, priority, due date, estimated duration and preferred study time
+- **Goals**: track study goals
+- **Analytics**: overview of tasks, goals and subjects
+- **Rules**: tune how recommendations are scored (weights)
+- **Settings**: profile, pause/resume live Firestore sync, sign out
+- **Authentication** with Firebase Auth
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## How the recommendations work
 
-## Expanding the ESLint configuration
+`src/engine/ruleEngine.js` scores every non-completed task from 0-100 as a weighted average of four factors:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Factor | Default weight | What it measures |
+| --- | --- | --- |
+| Deadline | 35 | Urgency: overdue = 100, due within 24h = 95, 72h = 75, 7 days = 50, otherwise 35 |
+| Priority | 30 | High = 100, Medium = 65, Low = 30 |
+| Duration & credit | 20 | Longer tasks and higher credit-hour subjects score higher |
+| Preferred time | 15 | 100 if the task's preferred time matches the current time of day, else 40 |
+
+`score = (urgency*w1 + priority*w2 + workload*w3 + prefTime*w4) / (w1+w2+w3+w4)`
+
+Weights are editable on the **Rules** page and stored per user, and each recommendation shows a short reason (e.g. "Urgent & High Priority", "Overdue Attention").
+
+## Getting started
+
+**Prerequisites:** Node.js 20+ and a Firebase project with **Authentication** (Email/Password) and **Cloud Firestore** enabled.
+
+```bash
+git clone https://github.com/naqimaiman4-svg/syncwise-react.git
+cd syncwise-react
+npm install
+cp .env.example .env   # then fill in your Firebase web app config
+npm run dev            # http://localhost:5173
+```
+
+### Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the dev server with hot reload |
+| `npm run build` | Production build into `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run ESLint |
+
+## Firestore data model
+
+```
+users/{uid}                  profile + settings (weights, prefStudyTime, dailyMaxHours)
+users/{uid}/subjects/{id}    subjectName, creditHours
+users/{uid}/tasks/{id}       title, subjectId, priority, dueDate, estDuration, prefTime, status
+users/{uid}/goals/{id}       study goals
+```
+
+## Security: set your Firestore rules
+
+Firebase web API keys are identifiers, not secrets. **Your security rules are what protect user data.** Restrict every user to their own documents:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+Keep `.env` out of git (it is in `.gitignore`); share `.env.example` instead.
+
+## Project structure
+
+```
+src/
+  App.jsx             auth gate, Firestore listeners, routing between views
+  engine/             ruleEngine.js - task ranking
+  firebase/           config.js - Firebase init (Auth, Firestore)
+  components/         Sidebar, Topbar, AddTaskModal
+  pages/              Login, Dashboard, Tasks, Goals, Analytics, Rules, Settings
+```
+
+Secondary pages are lazy-loaded, and Firebase and React are split into separate vendor chunks.
+
+## License
+
+Add a license of your choice (e.g. MIT) if you plan to share this publicly.

@@ -1,18 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { collection, doc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "./firebase/config";
 import { DEFAULT_RULE_WEIGHTS, rankStudyTasks } from "./engine/ruleEngine";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
-import TasksPage from "./pages/TasksPage";
-import GoalsPage from "./pages/GoalsPage";
-import AnalyticsPage from "./pages/AnalyticsPage";
-import RulesPage from "./pages/RulesPage";
-import SettingsPage from "./pages/SettingsPage";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import AddTaskModal from "./components/AddTaskModal";
+
+// Secondary pages load on demand to keep the initial bundle small.
+const TasksPage = lazy(() => import("./pages/TasksPage"));
+const GoalsPage = lazy(() => import("./pages/GoalsPage"));
+const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
+const RulesPage = lazy(() => import("./pages/RulesPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -127,6 +129,9 @@ export default function App() {
         />
 
         <main className="p-6 max-w-6xl w-full mx-auto">
+          <Suspense
+            fallback={<div className="text-sm text-slate-500">Loading...</div>}
+          >
           {activeView === "dashboard" && (
             <DashboardPage
               tasks={tasks}
@@ -190,6 +195,7 @@ export default function App() {
               onNotify={showToast}
             />
           )}
+          </Suspense>
         </main>
       </div>
 

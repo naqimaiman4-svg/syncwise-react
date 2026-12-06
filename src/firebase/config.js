@@ -1,9 +1,8 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
-import { getAnalytics, isSupported } from "firebase/analytics";
 
+// Values come from .env (see .env.example). Never commit your real .env file.
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -18,11 +17,8 @@ const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
 
-// Safely initialize Analytics only in browser environments where it's supported
-export const analyticsPromise = isSupported().then((supported) =>
-  supported ? getAnalytics(app) : null
-);
+// Storage and Analytics were unused, so they are no longer imported (smaller bundle).
+// To re-enable: import getStorage / getAnalytics from "firebase/storage" / "firebase/analytics".
 
 export default app;
