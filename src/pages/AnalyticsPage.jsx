@@ -1,6 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
-import { collection, onSnapshot } from "firebase/firestore";
-import { auth, db } from "../firebase"; // adjust import path if firebase exports differ
+import { useMemo } from "react";
 import { subjectStyle } from "../utils/subjectStyle";
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -42,35 +40,12 @@ function formatCompletedDate(task) {
   return "Completed";
 }
 
-export default function AnalyticsPage({ tasks = [], goals = [], subjects = [] }) {
-  const [progressDocs, setProgressDocs] = useState([]);
-  const [uid, setUid] = useState(() => auth.currentUser?.uid || null);
-
-  useEffect(() => {
-    const unsubAuth = auth.onAuthStateChanged((user) => {
-      setUid(user?.uid || null);
-    });
-    return () => unsubAuth();
-  }, []);
-
-  useEffect(() => {
-    if (!uid) {
-      setProgressDocs([]);
-      return;
-    }
-
-    const progressRef = collection(db, "users", uid, "progress");
-    const unsubProgress = onSnapshot(progressRef, (snapshot) => {
-      const items = snapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...docSnap.data(),
-      }));
-      setProgressDocs(items);
-    });
-
-    return () => unsubProgress();
-  }, [uid]);
-
+export default function AnalyticsPage({
+  tasks = [],
+  goals = [],
+  progress = [],
+  subjects = [],
+}) {
   const subjectMap = useMemo(() => {
     const map = {};
     for (const s of subjects) {
@@ -113,7 +88,7 @@ export default function AnalyticsPage({ tasks = [], goals = [], subjects = [] })
     );
 
     const progressByDate = {};
-    for (const docItem of progressDocs) {
+    for (const docItem of progress) {
       const key = docItem.date || docItem.id;
       if (key) {
         progressByDate[key] = docItem;
@@ -152,7 +127,7 @@ export default function AnalyticsPage({ tasks = [], goals = [], subjects = [] })
       weekDays,
       maxDailyHours,
     };
-  }, [tasks, goals, subjects, subjectMap, progressDocs]);
+  }, [tasks, goals, subjectMap, progress]);
 
   const completionPct =
     stats.totalTasks > 0

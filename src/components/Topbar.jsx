@@ -1,10 +1,10 @@
 const VIEW_TITLES = {
-  dashboard: { title: "Your study plan", sub: "Here's what to tackle next." },
-  goals: { title: "Goals", sub: "Set a target, log hours, tick off milestones." },
-  tasks: { title: "Tasks & subjects", sub: "Everything on your plate, in one place." },
-  analytics: { title: "Analytics", sub: "See where your study time is going." },
-  rules: { title: "Ranking rules", sub: "Choose what matters most when SyncWise picks your next task." },
-  settings: { title: "Settings", sub: "Your profile, sync and sign-out." },
+  dashboard: { title: "SyncWise Dashboard", sub: "Here's what to tackle next." },
+  goals: { title: "Goals & Milestones Overview", sub: "Set a target, log hours, tick off milestones." },
+  tasks: { title: "Tasks & Subjects Manager", sub: "Everything on your plate, in one place." },
+  analytics: { title: "Study Progress & Analytics", sub: "See where your study time is going." },
+  rules: { title: "Rule-Based Engine Settings", sub: "Choose what matters most when SyncWise picks your next task." },
+  settings: { title: "Account & Sync Preferences", sub: "Your profile, sync and sign-out." },
 };
 
 export default function Topbar({ activeView, liveSync, onOpenAddTask }) {

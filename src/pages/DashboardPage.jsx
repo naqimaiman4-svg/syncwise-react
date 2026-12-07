@@ -10,7 +10,6 @@ export default function DashboardPage({
   userId,
   tasks = [],
   goals = [],
-  subjects = [],
   profile = null,
   recommendedTasks = [],
   onRecalculate,
@@ -172,7 +171,7 @@ export default function DashboardPage({
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 id="queue-title" className="text-2xl font-bold">
-              Then, in this order
+              Rule-based recommended tasks
             </h2>
             {activeQueue.length > 0 && (
               <p className="text-sm text-ink-soft">

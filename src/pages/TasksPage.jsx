@@ -3,6 +3,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   increment,
   serverTimestamp,
@@ -78,7 +79,22 @@ export default function TasksPage({
     } else {
       await updateDoc(doc(db, "users", userId, "tasks", task.id), {
         status: "Pending",
+        completedAt: deleteField(),
+        completedDateKey: deleteField(),
       });
+
+      // Take the hours back out of the day the task was completed on.
+      if (task.completedDateKey) {
+        await setDoc(
+          doc(db, "users", userId, "progress", task.completedDateKey),
+          {
+            hoursStudied: increment(-hours),
+            taskCompleted: increment(-1),
+            updatedAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
     }
 
     if (onNotify) onNotify(`Marked "${task.title}" as ${nextStatus}.`);

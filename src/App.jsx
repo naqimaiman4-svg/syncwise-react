@@ -24,6 +24,7 @@ export default function App() {
   const [subjects, setSubjects] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [goals, setGoals] = useState([]);
+  const [progress, setProgress] = useState([]);
   const [liveSync, setLiveSync] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [rerankTick, setRerankTick] = useState(0);
@@ -72,11 +73,19 @@ export default function App() {
       }
     );
 
+    const unsubProgress = onSnapshot(
+      collection(db, "users", user.uid, "progress"),
+      (snap) => {
+        setProgress(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      }
+    );
+
     return () => {
       unsubProfile();
       unsubSubjects();
       unsubTasks();
       unsubGoals();
+      unsubProgress();
     };
   }, [user, liveSync]);
 
@@ -140,6 +149,9 @@ export default function App() {
           >
           {activeView === "dashboard" && (
             <DashboardPage
+              userId={user.uid}
+              profile={profile}
+              onNotify={showToast}
               tasks={tasks}
               goals={goals}
               recommendedTasks={recommendedTasks}
@@ -172,6 +184,7 @@ export default function App() {
             <AnalyticsPage
               tasks={tasks}
               goals={goals}
+              progress={progress}
               subjects={subjects}
             />
           )}

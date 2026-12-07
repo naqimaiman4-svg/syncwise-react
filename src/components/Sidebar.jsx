@@ -1,10 +1,11 @@
 const NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", emoji: "🏠", tile: "bg-lemon" },
-  { id: "goals", label: "Goals", emoji: "🎯", tile: "bg-bubblegum" },
-  { id: "tasks", label: "Tasks", emoji: "📚", tile: "bg-sky" },
-  { id: "analytics", label: "Analytics", emoji: "📊", tile: "bg-mint" },
-  { id: "rules", label: "Rules", emoji: "🎛️", tile: "bg-tangerine" },
-  { id: "settings", label: "Settings", emoji: "⚙️", tile: "bg-white" },
+  // `label` is the official page name; `short` is used in the phone tab bar.
+  { id: "dashboard", label: "Dashboard", short: "Home", emoji: "🏠", tile: "bg-lemon" },
+  { id: "goals", label: "Goals & Milestones", short: "Goals", emoji: "🎯", tile: "bg-bubblegum" },
+  { id: "tasks", label: "Tasks & Subjects", short: "Tasks", emoji: "📚", tile: "bg-sky" },
+  { id: "analytics", label: "Analytics", short: "Stats", emoji: "📊", tile: "bg-mint" },
+  { id: "rules", label: "Rule-Based Engine Settings", short: "Rules", emoji: "🎛️", tile: "bg-tangerine" },
+  { id: "settings", label: "Settings", short: "Settings", emoji: "⚙️", tile: "bg-white" },
 ];
 
 export default function Sidebar({ activeView, onSelectView, user, profile }) {
@@ -92,7 +93,7 @@ export default function Sidebar({ activeView, onSelectView, user, profile }) {
               <span aria-hidden="true" className="text-xl leading-none">
                 {item.emoji}
               </span>
-              {item.label}
+              {item.short}
             </button>
           );
         })}
