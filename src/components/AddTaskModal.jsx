@@ -8,7 +8,7 @@ const DEFAULT_FORM = {
   priority: "Medium",
   dueDate: "",
   estDuration: "2.0",
-  prefTime: "Evening (18:00 - 21:00)",
+  prefTime: "Evening",
 };
 
 // The form is only mounted while the modal is open, so its state starts fresh
@@ -187,10 +187,10 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
               onChange={handleChange}
               className="sw-input"
             >
-              <option value="Morning (08:00 - 12:00)">Morning (08:00 - 12:00)</option>
-              <option value="Afternoon (12:00 - 17:00)">Afternoon (12:00 - 17:00)</option>
-              <option value="Evening (18:00 - 21:00)">Evening (18:00 - 21:00)</option>
-              <option value="Night (21:00 - 23:59)">Night (21:00 - 23:59)</option>
+              <option value="Morning">Morning (08:00 - 12:00)</option>
+              <option value="Afternoon">Afternoon (12:00 - 17:00)</option>
+              <option value="Evening">Evening (18:00 - 21:00)</option>
+              <option value="Night">Night (21:00 - 23:59)</option>
             </select>
           </div>
 

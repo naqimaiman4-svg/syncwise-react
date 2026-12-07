@@ -1,28 +1,64 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   addDoc,
   collection,
   doc,
   serverTimestamp,
+  Timestamp,
   updateDoc,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { subjectStyle } from "../utils/subjectStyle";
 
-export default function GoalsPage({ userId, goals = [], onNotify }) {
+function formatTargetDate(targetDate) {
+  if (!targetDate) return "";
+  if (typeof targetDate.toDate === "function") {
+    return targetDate.toDate().toLocaleDateString();
+  }
+  if (targetDate instanceof Date) {
+    return targetDate.toLocaleDateString();
+  }
+  const parsed = new Date(targetDate);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toLocaleDateString();
+  }
+  return String(targetDate);
+}
+
+export default function GoalsPage({
+  userId,
+  goals = [],
+  subjects = [],
+  onNotify,
+}) {
   const [title, setTitle] = useState("");
+  const [subjectId, setSubjectId] = useState("");
   const [targetHours, setTargetHours] = useState("20");
   const [targetDate, setTargetDate] = useState("");
   const [status, setStatus] = useState("Active");
   const [milestoneText, setMilestoneText] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const subjectMap = useMemo(() => {
+    const map = {};
+    for (const s of subjects) {
+      map[s.id] = s.subjectName || s.id;
+      if (s.subjectId) map[s.subjectId] = s.subjectName || s.subjectId;
+    }
+    return map;
+  }, [subjects]);
+
   const handleCreateGoal = async (e) => {
     e.preventDefault();
-    if (!userId || !title.trim()) return;
+    if (!userId || !title.trim() || !targetDate) return;
     setSaving(true);
     try {
       const cleanTitle = title.trim();
+      const targetDateObj = new Date(`${targetDate}T00:00:00`);
+      const targetTimestamp = Timestamp.fromDate(
+        Number.isNaN(targetDateObj.getTime()) ? new Date() : targetDateObj
+      );
+
       const milestones = milestoneText
         .split(",")
         .map((m) => m.trim())
@@ -35,8 +71,9 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
 
       await addDoc(collection(db, "users", userId, "goals"), {
         title: cleanTitle,
+        subjectId: subjectId || subjects[0]?.id || "General",
         targetHours: Math.max(1, Number(targetHours) || 10),
-        targetDate: targetDate || "",
+        targetDate: targetTimestamp,
         status: status || "Active",
         progressHours: 0,
         milestones,
@@ -44,6 +81,7 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
       });
 
       setTitle("");
+      setSubjectId("");
       setTargetHours("20");
       setTargetDate("");
       setStatus("Active");
@@ -97,6 +135,19 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
             aria-label="Goal title"
             className="sw-input md:col-span-2"
           />
+          <select
+            value={subjectId}
+            onChange={(e) => setSubjectId(e.target.value)}
+            aria-label="Subject"
+            className="sw-input"
+          >
+            <option value="">General subject</option>
+            {subjects.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.subjectName || s.id}
+              </option>
+            ))}
+          </select>
           <input
             type="number"
             min="1"
@@ -110,6 +161,7 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
           />
           <input
             type="date"
+            required
             value={targetDate}
             onChange={(e) => setTargetDate(e.target.value)}
             aria-label="Target date"
@@ -124,17 +176,17 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
             <option value="Active">Active</option>
             <option value="Completed">Completed</option>
           </select>
-          <button type="submit" disabled={saving} className="sw-btn-primary px-4 py-2 text-sm">
-            {saving ? "Saving..." : "+ Add goal"}
-          </button>
           <input
             type="text"
             value={milestoneText}
             onChange={(e) => setMilestoneText(e.target.value)}
             placeholder="Milestones, separated by commas (e.g. Outline, Draft, Review)"
             aria-label="Milestones"
-            className="sw-input md:col-span-6"
+            className="sw-input md:col-span-5"
           />
+          <button type="submit" disabled={saving} className="sw-btn-primary px-4 py-2 text-sm">
+            {saving ? "Saving..." : "+ Add goal"}
+          </button>
         </form>
       </section>
 
@@ -154,7 +206,10 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
             const pct = Math.min(100, Math.round((current / target) * 100));
             const goalStatus = goal.status || "Active";
             const isCompleted = goalStatus === "Completed";
-            const color = subjectStyle(goal.title);
+            const subjectLabel =
+              subjectMap[goal.subjectId] || goal.subjectId || "General";
+            const color = subjectStyle(subjectLabel !== "General" ? subjectLabel : goal.title);
+            const formattedTargetDate = formatTargetDate(goal.targetDate);
 
             return (
               <article
@@ -165,6 +220,9 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-xl font-semibold">{goal.title}</h3>
+                      <span className={`sw-chip text-xs ${color.chip}`}>
+                        {subjectLabel}
+                      </span>
                       <span
                         className={`sw-chip text-xs ${
                           isCompleted
@@ -177,7 +235,7 @@ export default function GoalsPage({ userId, goals = [], onNotify }) {
                     </div>
                     <p className="text-sm text-ink-soft mt-0.5">
                       {current.toFixed(1)} of {target.toFixed(1)} hrs
-                      {goal.targetDate ? ` · Target: ${goal.targetDate}` : ""}
+                      {formattedTargetDate ? ` · Target: ${formattedTargetDate}` : ""}
                     </p>
                   </div>
                   <p className="font-display text-3xl font-bold shrink-0">{pct}%</p>

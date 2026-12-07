@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   updateProfile,
 } from "firebase/auth";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
@@ -17,6 +18,27 @@ export default function LoginPage({ onSuccess }) {
   const [errorMsg, setErrorMsg] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetting, setResetting] = useState(false);
+
+  const handleForgotPassword = async () => {
+    setErrorMsg("");
+    setStatusMsg("");
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setErrorMsg("Enter your email address above first, then click Forgot password?");
+      return;
+    }
+
+    setResetting(true);
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      setStatusMsg(`Password reset link sent to ${cleanEmail}.`);
+    } catch (err) {
+      setErrorMsg(err.message || "Could not send password reset email.");
+    } finally {
+      setResetting(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -164,7 +186,19 @@ export default function LoginPage({ onSuccess }) {
             </div>
 
             <div>
-              <label htmlFor="password" className="sw-label">Password</label>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="password" className="sw-label">Password</label>
+                {!isRegister && (
+                  <button
+                    type="button"
+                    disabled={resetting}
+                    onClick={handleForgotPassword}
+                    className="text-xs font-bold text-grape-deep underline underline-offset-4 cursor-pointer"
+                  >
+                    {resetting ? "Sending..." : "Forgot password?"}
+                  </button>
+                )}
+              </div>
               <input
                 id="password"
                 type="password"

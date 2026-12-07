@@ -1,8 +1,13 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { collection, doc, onSnapshot } from "firebase/firestore";
+import { collection, doc, onSnapshot, Timestamp } from "firebase/firestore";
 import { auth, db } from "./firebase/config";
-import { DEFAULT_RULE_WEIGHTS, rankStudyTasks } from "./engine/ruleEngine";
+import {
+  DEFAULT_RULE_WEIGHTS,
+  planDailyRecommendations,
+  rankStudyTasks,
+  saveRecommendationsToFirestore,
+} from "./engine/ruleEngine";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import Sidebar from "./components/Sidebar";
@@ -29,6 +34,7 @@ export default function App() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [rerankTick, setRerankTick] = useState(0);
   const [toastMsg, setToastMsg] = useState("");
+  const lastSavedRecSigRef = useRef("");
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -99,11 +105,31 @@ export default function App() {
   }, [subjects]);
 
   const weights = profile?.settings?.weights || DEFAULT_RULE_WEIGHTS;
+  const dailyMaxHours = Number(profile?.settings?.dailyMaxHours) || 6;
 
   const recommendedTasks = useMemo(() => {
     void rerankTick;
     return rankStudyTasks(tasks, weights, subjectsById);
   }, [tasks, weights, subjectsById, rerankTick]);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    const plan = planDailyRecommendations(recommendedTasks, dailyMaxHours);
+    const sig = JSON.stringify({
+      uid: user.uid,
+      rerankTick,
+      maxHours: plan.maxHours,
+      items: plan.recommended.map((t) => `${t.id}:${t.score}:${t.rank}`),
+    });
+    if (sig === lastSavedRecSigRef.current) return;
+    lastSavedRecSigRef.current = sig;
+
+    saveRecommendationsToFirestore(db, user.uid, plan.recommended, {
+      dailyMaxHours: plan.maxHours,
+      usedHours: plan.usedHours,
+      generatedAt: Timestamp.now(),
+    }).catch(() => {});
+  }, [user?.uid, recommendedTasks, dailyMaxHours, rerankTick]);
 
   if (!authReady) {
     return (
@@ -151,6 +177,7 @@ export default function App() {
             <DashboardPage
               userId={user.uid}
               profile={profile}
+              subjects={subjects}
               onNotify={showToast}
               tasks={tasks}
               goals={goals}
@@ -176,6 +203,7 @@ export default function App() {
             <GoalsPage
               userId={user.uid}
               goals={goals}
+              subjects={subjects}
               onNotify={showToast}
             />
           )}
