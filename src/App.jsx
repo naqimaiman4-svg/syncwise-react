@@ -8,6 +8,12 @@ import {
   rankStudyTasks,
   saveRecommendationsToFirestore,
 } from "./engine/ruleEngine";
+import {
+  buildReminderMessage,
+  getReminders,
+  localDateKey,
+  remindersEnabled,
+} from "./utils/reminders";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
 import Sidebar from "./components/Sidebar";
@@ -106,6 +112,7 @@ export default function App() {
 
   const weights = profile?.settings?.weights || DEFAULT_RULE_WEIGHTS;
   const dailyMaxHours = Number(profile?.settings?.dailyMaxHours) || 6;
+  const remindersOn = remindersEnabled(profile);
 
   const recommendedTasks = useMemo(() => {
     void rerankTick;
@@ -130,6 +137,31 @@ export default function App() {
       generatedAt: Timestamp.now(),
     }).catch(() => {});
   }, [user?.uid, recommendedTasks, dailyMaxHours, rerankTick]);
+
+  // Daily reminder: one browser notification per day, shown when the app is open
+  // (SyncWise has no background service, so it cannot notify while closed).
+  useEffect(() => {
+    if (!user?.uid || !remindersOn) return;
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+
+    const now = new Date();
+    const reminders = getReminders(tasks, now.getTime());
+    const upNext = recommendedTasks[0];
+    if (!reminders.overdue.length && !reminders.dueSoon.length && !upNext) return;
+
+    const key = `syncwise:reminder:${user.uid}:${localDateKey(now)}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch {
+      // Storage unavailable: still send the reminder.
+    }
+
+    new Notification("SyncWise study reminder", {
+      body: buildReminderMessage(reminders, upNext?.title),
+      tag: "syncwise-daily-reminder",
+    });
+  }, [user?.uid, remindersOn, tasks, recommendedTasks]);
 
   if (!authReady) {
     return (

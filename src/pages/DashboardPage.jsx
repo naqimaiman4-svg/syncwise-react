@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { db } from "../firebase/config";
 import {
   planDailyRecommendations,
   saveRecommendationsToFirestore,
 } from "../engine/ruleEngine";
 import { PRIORITY_STYLES, formatDue, subjectStyle } from "../utils/subjectStyle";
+import { getReminders, remindersEnabled } from "../utils/reminders";
 
 export default function DashboardPage({
   userId,
@@ -17,6 +18,18 @@ export default function DashboardPage({
   onNotify,
 }) {
   const lastSavedKeyRef = useRef("");
+
+  // Overdue and due-soon reminders, refreshed every minute.
+  const [nowMs, setNowMs] = useState(() => new Date().getTime());
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(new Date().getTime()), 60000);
+    return () => clearInterval(id);
+  }, []);
+  const reminders = useMemo(() => getReminders(tasks, nowMs), [tasks, nowMs]);
+  const reminderItems = [
+    ...reminders.overdue.map((task) => ({ task, overdue: true })),
+    ...reminders.dueSoon.map((task) => ({ task, overdue: false })),
+  ];
 
   const totalTargetHours = goals.reduce((sum, g) => sum + (Number(g.targetHours) || 0), 0);
   const progressHours = goals.reduce((sum, g) => sum + (Number(g.progressHours) || 0), 0);
@@ -121,6 +134,35 @@ export default function DashboardPage({
             >
               + Add your first task
             </button>
+          )}
+        </section>
+      )}
+
+      {/* Reminders: overdue tasks and tasks due within 24 hours */}
+      {remindersEnabled(profile) && reminderItems.length > 0 && (
+        <section aria-labelledby="reminders-title" className="sw-card p-5 md:p-6">
+          <h2 id="reminders-title" className="text-xl font-bold">
+            Reminders
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {reminderItems.slice(0, 6).map(({ task, overdue }) => (
+              <li key={task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span
+                  className={`sw-chip ${
+                    overdue ? "bg-bubblegum/15 text-[#b01f6c]" : "bg-lemon/30 text-[#7a5b00]"
+                  }`}
+                >
+                  {overdue ? "Overdue" : "Due within 24 hrs"}
+                </span>
+                <span className="font-bold">{task.title}</span>
+                <span className="text-sm text-ink-soft">{formatDue(task.dueDate)}</span>
+              </li>
+            ))}
+          </ul>
+          {reminderItems.length > 6 && (
+            <p className="mt-3 text-sm text-ink-soft">
+              and {reminderItems.length - 6} more on your Tasks page.
+            </p>
           )}
         </section>
       )}

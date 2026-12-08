@@ -6,13 +6,14 @@ Built with React 19, Vite, Tailwind CSS 4 and Firebase (Auth + Firestore).
 
 ## Features
 
-- **Dashboard**: top recommended tasks, progress summary, one-click re-ranking
-- **Tasks**: add, edit and complete tasks with subject, priority, due date, estimated duration and preferred study time
-- **Goals**: track study goals
-- **Analytics**: overview of tasks, goals and subjects
-- **Rules**: tune how recommendations are scored (weights)
-- **Settings**: profile, pause/resume live Firestore sync, sign out
-- **Authentication** with Firebase Auth
+- **SyncWise Dashboard**: the next task to do, reminders for overdue and soon-due tasks, summary tiles, and the rule-based recommended tasks with a reason badge
+- **Goals & Milestones**: goals with a subject, target date, target hours, milestones and Active/Completed status; log hours as you study
+- **Tasks & Subjects Manager**: add, complete and delete tasks (subject, priority, due date, estimated duration, preferred study time) and manage subjects with credit hours
+- **Study Progress & Analytics**: a performance summary with a **Filter range** (this week, last week, last 30 days), a daily study hours chart, workload by subject and a completed tasks history
+- **Rule-Based Engine Settings**: tune the ranking weights, preferred study period and daily study limit
+- **Account & Sync Preferences**: profile, study reminders on/off, pause/resume real-time Firestore sync, sign out
+- **Study reminders**: the dashboard lists overdue tasks and tasks due within 24 hours. If the student allows browser notifications, SyncWise also shows one notification per day (what is overdue or due soon, and the next task) when the app is open. SyncWise has no background service, so it cannot notify while the app is closed.
+- **Authentication** with Firebase Auth, including password reset by email
 
 ## How the recommendations work
 
@@ -53,7 +54,7 @@ npm run dev            # http://localhost:5173
 ## Firestore data model
 
 ```
-users/{uid}                         fullName, email, programme, settings (weights, prefStudyTime, dailyMaxHours, realTimeSync)
+users/{uid}                         fullName, email, programme, settings (weights, prefStudyTime, dailyMaxHours, realTimeSync, notificationsEnabled)
 users/{uid}/subjects/{id}           subjectName, creditHours
 users/{uid}/tasks/{id}              title, subjectId, priority, dueDate, estDuration, prefTime, status, completedAt, completedDateKey
 users/{uid}/goals/{id}              title, subjectId, targetHours, progressHours, targetDate (Timestamp), status, milestones, createdAt

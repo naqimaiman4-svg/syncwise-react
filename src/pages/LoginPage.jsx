@@ -69,6 +69,7 @@ export default function LoginPage({ onSuccess }) {
               prefStudyTime: "Evening",
               dailyMaxHours: 6,
               realTimeSync: true,
+              notificationsEnabled: true,
               weights: DEFAULT_RULE_WEIGHTS,
             },
             createdAt: serverTimestamp(),

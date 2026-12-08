@@ -1,33 +1,42 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { subjectStyle } from "../utils/subjectStyle";
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-function getCurrentWeekDays() {
-  const now = new Date();
-  const dayOfWeek = now.getDay(); // 0 = Sun, 1 = Mon ...
-  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  const monday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() + diffToMonday
-  );
+const RANGES = [
+  { value: "thisWeek", label: "This week" },
+  { value: "lastWeek", label: "Last week" },
+  { value: "last30", label: "Last 30 days" },
+];
 
-  return DAY_LABELS.map((label, index) => {
-    const d = new Date(
-      monday.getFullYear(),
-      monday.getMonth(),
-      monday.getDate() + index
-    );
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
-    return {
-      label,
-      dateKey: `${yyyy}-${mm}-${dd}`,
-    };
+function dateKeyOf(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// The days shown in the chart for the chosen range (weeks run Mon-Sun).
+function getRangeDays(range) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  if (range === "last30") {
+    return Array.from({ length: 30 }, (_, i) => {
+      const d = new Date(today);
+      d.setDate(today.getDate() - (29 - i));
+      return { label: String(d.getDate()), dateKey: dateKeyOf(d) };
+    });
+  }
+
+  const dow = today.getDay(); // 0 = Sun
+  const monday = new Date(today);
+  monday.setDate(today.getDate() + (dow === 0 ? -6 : 1 - dow) - (range === "lastWeek" ? 7 : 0));
+  return DAY_LABELS.map((label, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return { label, dateKey: dateKeyOf(d) };
   });
 }
+
+const isDateKey = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k);
 
 function formatCompletedDate(task) {
   if (task.completedDateKey) return task.completedDateKey;
@@ -46,6 +55,8 @@ export default function AnalyticsPage({
   progress = [],
   subjects = [],
 }) {
+  const [range, setRange] = useState("thisWeek");
+
   const subjectMap = useMemo(() => {
     const map = {};
     for (const s of subjects) {
@@ -100,7 +111,7 @@ export default function AnalyticsPage({
       }
     }
 
-    const weekDays = getCurrentWeekDays().map((day) => {
+    const weekDays = getRangeDays(range).map((day) => {
       const record = progressByDate[day.dateKey];
       return {
         ...day,
@@ -113,6 +124,15 @@ export default function AnalyticsPage({
       (sum, d) => sum + d.hoursStudied,
       0
     );
+    const firstKey = weekDays[0].dateKey;
+    const lastKey = weekDays[weekDays.length - 1].dateKey;
+    const rangeCompleted = completedTasks.filter((t) => {
+      const k = formatCompletedDate(t);
+      return isDateKey(k) && k >= firstKey && k <= lastKey;
+    });
+    const undatedCount = completedTasks.filter((t) => !isDateKey(formatCompletedDate(t))).length;
+    const activeDays = weekDays.filter((d) => d.hoursStudied > 0).length;
+
     const maxDailyHours = Math.max(
       1,
       ...weekDays.map((d) => d.hoursStudied)
@@ -131,8 +151,11 @@ export default function AnalyticsPage({
       maxSubjectHours,
       weekDays,
       maxDailyHours,
+      rangeCompleted,
+      undatedCount,
+      activeDays,
     };
-  }, [tasks, goals, subjectMap, progress]);
+  }, [tasks, goals, subjectMap, progress, range]);
 
   const completionPct =
     stats.totalTasks > 0
@@ -141,24 +164,45 @@ export default function AnalyticsPage({
 
   return (
     <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold">Performance summary</h2>
+          <p className="text-ink-soft">
+            Analyze your study time and task completion trends over time.
+          </p>
+        </div>
+        <div>
+          <label htmlFor="rangeFilter" className="sw-label">Filter range</label>
+          <select
+            id="rangeFilter"
+            value={range}
+            onChange={(e) => setRange(e.target.value)}
+            className="sw-input w-auto min-w-44"
+          >
+            {RANGES.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-3xl bg-mint/15 p-5">
-          <p className="font-semibold text-[#0b6b58]">Tasks done</p>
-          <p className="mt-1 font-display text-4xl font-bold">
-            {stats.completedCount}
-            <span className="text-xl font-semibold"> / {stats.totalTasks}</span>
-          </p>
-          <p className="mt-1 text-sm text-ink-soft">{stats.pendingCount} still to do</p>
+          <p className="font-semibold text-[#0b6b58]">Tasks completed</p>
+          <p className="mt-1 font-display text-4xl font-bold">{stats.rangeCompleted.length}</p>
+          <p className="mt-1 text-sm text-ink-soft">{stats.pendingCount} still to do overall</p>
         </div>
 
         <div className="rounded-[2rem] bg-sky/15 p-5">
-          <p className="font-semibold text-[#1d5fb0]">Hours finished</p>
+          <p className="font-semibold text-[#1d5fb0]">Hours studied</p>
           <p className="mt-1 font-display text-4xl font-bold">
-            {stats.completedTaskHours.toFixed(1)}
+            {stats.weeklyProgressHours.toFixed(1)}
             <span className="text-xl font-semibold"> hrs</span>
           </p>
           <p className="mt-1 text-sm text-ink-soft">
-            of {stats.plannedHours.toFixed(1)} hrs planned
+            over {stats.activeDays} active {stats.activeDays === 1 ? "day" : "days"}
           </p>
         </div>
 
@@ -169,7 +213,7 @@ export default function AnalyticsPage({
             <span className="text-xl font-semibold"> hrs</span>
           </p>
           <p className="mt-1 text-sm text-ink-soft">
-            across {goals.length} {goals.length === 1 ? "goal" : "goals"}
+            across {goals.length} {goals.length === 1 ? "goal" : "goals"}, all time
           </p>
         </div>
 
@@ -184,29 +228,35 @@ export default function AnalyticsPage({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-2xl font-bold">Daily Study Hours</h2>
           <span className="text-sm font-semibold text-ink-soft">
-            Mon–Sun • {stats.weeklyProgressHours.toFixed(1)} hrs logged this week
+            {RANGES.find((r) => r.value === range)?.label} • {stats.weeklyProgressHours.toFixed(1)} hrs logged
           </span>
         </div>
 
-        <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end pt-4">
-          {stats.weekDays.map((day) => {
+        <div
+          className={`grid items-end pt-4 ${stats.weekDays.length === 7 ? "gap-2 sm:gap-4" : "gap-1"}`}
+          style={{ gridTemplateColumns: `repeat(${stats.weekDays.length}, minmax(0, 1fr))` }}
+        >
+          {stats.weekDays.map((day, index) => {
+            const isWeek = stats.weekDays.length === 7;
             const heightPct =
               day.hoursStudied > 0
                 ? Math.max(8, Math.min(100, Math.round((day.hoursStudied / stats.maxDailyHours) * 100)))
                 : 0;
+            // In the 30-day view, label every 5th day and the last one to keep it readable.
+            const showLabel = isWeek || index % 5 === 0 || index === stats.weekDays.length - 1;
             return (
-              <div key={day.dateKey} className="flex flex-col items-center gap-2">
-                <span className="text-xs font-semibold text-ink-soft">
-                  {day.hoursStudied.toFixed(1)}h
+              <div key={day.dateKey} className="flex flex-col items-center gap-2 min-w-0">
+                <span className="text-xs font-semibold text-ink-soft h-4">
+                  {isWeek ? `${day.hoursStudied.toFixed(1)}h` : ""}
                 </span>
-                <div className="w-full max-w-[44px] h-40 rounded-2xl bg-paper flex items-end p-1 overflow-hidden">
+                <div className={`w-full ${isWeek ? "max-w-[44px] p-1" : "max-w-[18px]"} h-40 rounded-2xl bg-paper flex items-end overflow-hidden`}>
                   <div
-                    className="w-full rounded-xl bg-indigo-600 transition-all"
+                    className="w-full rounded-xl bg-grape transition-all"
                     style={{ height: `${heightPct}%` }}
-                    title={`${day.label} (${day.dateKey}): ${day.hoursStudied.toFixed(1)} hrs (${day.taskCompleted} tasks)`}
+                    title={`${day.dateKey}: ${day.hoursStudied.toFixed(1)} hrs (${day.taskCompleted} tasks)`}
                   />
                 </div>
-                <span className="text-xs sm:text-sm font-bold">{day.label}</span>
+                <span className="text-xs sm:text-sm font-bold h-5">{showLabel ? day.label : ""}</span>
               </div>
             );
           })}
@@ -242,14 +292,14 @@ export default function AnalyticsPage({
         </section>
 
         <section className="sw-card p-6 space-y-4">
-          <h2 className="text-2xl font-bold">Finished tasks</h2>
-          {stats.completedTasks.length === 0 ? (
+          <h2 className="text-2xl font-bold">Completed tasks history</h2>
+          {stats.rangeCompleted.length === 0 ? (
             <p className="text-ink-soft py-4">
-              Nothing finished yet. Tick a task off on the Tasks page and it will show up here.
+              No tasks completed in this range. Tick a task off on the Tasks page and it will show up here.
             </p>
           ) : (
             <ul className="space-y-2">
-              {stats.completedTasks.map((task) => {
+              {stats.rangeCompleted.map((task) => {
                 const label = subjectMap[task.subjectId] || task.subjectId || "General";
                 const completedDate = formatCompletedDate(task);
                 return (
@@ -271,6 +321,12 @@ export default function AnalyticsPage({
                 );
               })}
             </ul>
+          )}
+          {stats.undatedCount > 0 && (
+            <p className="text-sm text-ink-soft">
+              {stats.undatedCount} older completed {stats.undatedCount === 1 ? "task has" : "tasks have"} no
+              completion date, so {stats.undatedCount === 1 ? "it is" : "they are"} not shown here.
+            </p>
           )}
         </section>
       </div>
