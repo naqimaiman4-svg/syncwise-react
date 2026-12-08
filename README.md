@@ -56,9 +56,9 @@ npm run dev            # http://localhost:5173
 users/{uid}                         fullName, email, programme, settings (weights, prefStudyTime, dailyMaxHours, realTimeSync)
 users/{uid}/subjects/{id}           subjectName, creditHours
 users/{uid}/tasks/{id}              title, subjectId, priority, dueDate, estDuration, prefTime, status, completedAt, completedDateKey
-users/{uid}/goals/{id}              title, targetHours, progressHours, targetDate, status, milestones, createdAt
-users/{uid}/progress/{YYYY-MM-DD}   date, hoursStudied, taskCompleted, updatedAt (one record per day)
-users/{uid}/recommendations/{id}    taskId, title, score, reason, rank, dailyMaxHours, usedHours, updatedAt
+users/{uid}/goals/{id}              title, subjectId, targetHours, progressHours, targetDate (Timestamp), status, milestones, createdAt
+users/{uid}/progress/{YYYY-MM-DD}   progressDate (Timestamp), hoursStudied, taskCompleted, updatedAt (one record per day)
+users/{uid}/recommendations/{id}    taskId, title, score, reason, rank, dailyMaxHours, usedHours, generatedAt
 ```
 
 **Progress:** completing a task sets `completedAt` / `completedDateKey` on the task and adds its estimated hours and one completed task to that day's `progress` record. Reopening the task takes them back out. The Analytics page reads these records for the daily study hours chart.

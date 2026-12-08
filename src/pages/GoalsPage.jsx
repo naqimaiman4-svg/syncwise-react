@@ -71,7 +71,7 @@ export default function GoalsPage({
 
       await addDoc(collection(db, "users", userId, "goals"), {
         title: cleanTitle,
-        subjectId: subjectId || subjects[0]?.id || "General",
+        subjectId: subjectId || "General",
         targetHours: Math.max(1, Number(targetHours) || 10),
         targetDate: targetTimestamp,
         status: status || "Active",

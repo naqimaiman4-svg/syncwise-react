@@ -89,7 +89,12 @@ export default function AnalyticsPage({
 
     const progressByDate = {};
     for (const docItem of progress) {
-      const key = docItem.date || docItem.id;
+      // progressDate is a Timestamp; older records used a text "date" field.
+      const pd = docItem.progressDate;
+      const pdDate = pd?.toDate ? pd.toDate() : null;
+      const key = pdDate
+        ? `${pdDate.getFullYear()}-${String(pdDate.getMonth() + 1).padStart(2, "0")}-${String(pdDate.getDate()).padStart(2, "0")}`
+        : docItem.date || docItem.id;
       if (key) {
         progressByDate[key] = docItem;
       }

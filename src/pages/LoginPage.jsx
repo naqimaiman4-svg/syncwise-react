@@ -34,7 +34,12 @@ export default function LoginPage({ onSuccess }) {
       await sendPasswordResetEmail(auth, cleanEmail);
       setStatusMsg(`Password reset link sent to ${cleanEmail}.`);
     } catch (err) {
-      setErrorMsg(err.message || "Could not send password reset email.");
+      const messages = {
+        "auth/invalid-email": "That email address does not look right.",
+        "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
+        "auth/network-request-failed": "Network problem. Check your connection and try again.",
+      };
+      setErrorMsg(messages[err.code] || "Could not send the password reset email. Please try again.");
     } finally {
       setResetting(false);
     }

@@ -181,7 +181,7 @@ export async function saveRecommendationsToFirestore(
       rank: index + 1,
       dailyMaxHours: Number(meta.dailyMaxHours) || 6,
       usedHours: Number(meta.usedHours) || 0,
-      updatedAt: serverTimestamp(),
+      generatedAt: meta.generatedAt || serverTimestamp(),
     });
   });
 

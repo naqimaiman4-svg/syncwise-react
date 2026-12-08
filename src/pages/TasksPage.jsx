@@ -7,6 +7,7 @@ import {
   doc,
   increment,
   serverTimestamp,
+  Timestamp,
   setDoc,
   updateDoc,
 } from "firebase/firestore";
@@ -57,6 +58,8 @@ export default function TasksPage({
     const isCurrentlyCompleted = task.status === "Completed";
     const nextStatus = isCurrentlyCompleted ? "Pending" : "Completed";
     const dateKey = getTodayDateKey();
+    const dayStart = new Date();
+    dayStart.setHours(0, 0, 0, 0);
     const hours = Number(task.estDuration) || 0;
 
     if (nextStatus === "Completed") {
@@ -69,7 +72,7 @@ export default function TasksPage({
       await setDoc(
         doc(db, "users", userId, "progress", dateKey),
         {
-          date: dateKey,
+          progressDate: Timestamp.fromDate(dayStart),
           hoursStudied: increment(hours),
           taskCompleted: increment(1),
           updatedAt: serverTimestamp(),
