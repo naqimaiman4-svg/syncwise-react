@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { db } from "../firebase/config";
+import { completeTask, reopenTask } from "../services/progressService";
 import {
   planDailyRecommendations,
   saveRecommendationsToFirestore,
@@ -15,6 +16,7 @@ export default function DashboardPage({
   recommendedTasks = [],
   onRecalculate,
   onOpenAddTask,
+  onEditTask,
   onNotify,
 }) {
   const lastSavedKeyRef = useRef("");
@@ -65,6 +67,27 @@ export default function DashboardPage({
     }).catch(() => {});
   }, [userId, dailyPlan]);
 
+  const [completing, setCompleting] = useState(false);
+  // Use the stored task (not the ranked copy) so hours match what Tasks shows.
+  const upNextTask = upNext ? tasks.find((t) => t.id === upNext.id) || upNext : null;
+
+  const handleMarkDone = async () => {
+    if (!userId || !upNextTask?.id || completing) return;
+    setCompleting(true);
+    try {
+      const dateKey = await completeTask(db, userId, upNextTask);
+      if (onNotify) {
+        onNotify(`Nice! "${upNext.title}" is done.`, {
+          actionLabel: "Undo",
+          onAction: () =>
+            reopenTask(db, userId, { ...upNextTask, completedDateKey: dateKey }),
+        });
+      }
+    } finally {
+      setCompleting(false);
+    }
+  };
+
   const handleRecalculateClick = async () => {
     if (onRecalculate) {
       await onRecalculate();
@@ -110,15 +133,25 @@ export default function DashboardPage({
             <span className="sw-chip bg-ink text-white">{upNext.reason}</span>
           </div>
 
-          {queue.length === 0 && (
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={handleRecalculateClick}
-              className="sw-btn-secondary mt-6 px-5 py-2.5 text-sm"
+              onClick={handleMarkDone}
+              disabled={completing}
+              className="sw-btn-primary px-6 py-3 text-sm"
             >
-              ↻ Re-rank
+              {completing ? "Saving..." : "✓ Mark as done"}
             </button>
-          )}
+            {onEditTask && (
+              <button
+                type="button"
+                onClick={() => onEditTask(upNextTask)}
+                className="sw-btn-secondary px-5 py-3 text-sm"
+              >
+                Edit
+              </button>
+            )}
+          </div>
         </section>
       ) : (
         <section className="sw-pop rounded-[2rem] bg-lemon text-ink p-6 md:p-8 shadow-[0_8px_0_#e0b400]">

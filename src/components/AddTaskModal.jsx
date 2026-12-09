@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { addDoc, collection, serverTimestamp, Timestamp } from "firebase/firestore";
+import { addDoc, collection, doc, serverTimestamp, Timestamp, updateDoc } from "firebase/firestore";
 import { db } from "../firebase/config";
+import { adjustCompletedHours } from "../services/progressService";
 
 const DEFAULT_FORM = {
   title: "",
@@ -11,6 +12,16 @@ const DEFAULT_FORM = {
   prefTime: "Evening",
 };
 
+// Converts a Firestore Timestamp (or date) into the value a datetime-local
+// input expects, in the user's local time.
+function toInputValue(value) {
+  if (!value) return "";
+  const d = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 // The form is only mounted while the modal is open, so its state starts fresh
 // each time (no reset effect needed).
 export default function AddTaskModal({ isOpen, ...props }) {
@@ -18,11 +29,20 @@ export default function AddTaskModal({ isOpen, ...props }) {
   return <AddTaskForm {...props} />;
 }
 
-function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
-  const [form, setForm] = useState(() => ({
-    ...DEFAULT_FORM,
-    subjectId: subjects[0]?.id || "",
-  }));
+function AddTaskForm({ onClose, userId, subjects = [], onSaved, task = null }) {
+  const isEdit = Boolean(task);
+  const [form, setForm] = useState(() =>
+    task
+      ? {
+          title: task.title || "",
+          subjectId: task.subjectId || subjects[0]?.id || "",
+          priority: task.priority || "Medium",
+          dueDate: toInputValue(task.dueDate),
+          estDuration: String(task.estDuration ?? "2.0"),
+          prefTime: task.prefTime || "Evening",
+        }
+      : { ...DEFAULT_FORM, subjectId: subjects[0]?.id || "" }
+  );
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -44,18 +64,30 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
         Number.isNaN(dueDateObj.getTime()) ? new Date() : dueDateObj
       );
 
-      await addDoc(collection(db, "users", userId, "tasks"), {
+      const fields = {
         title: form.title.trim(),
         subjectId: form.subjectId || "General",
         priority: form.priority,
         dueDate: dueTimestamp,
         estDuration: parseFloat(form.estDuration) || 1.0,
-        status: "Pending",
         prefTime: form.prefTime,
-        createdAt: serverTimestamp(),
-      });
+      };
 
-      if (onSaved) onSaved("Task saved to Firestore.");
+      if (isEdit) {
+        // Status, createdAt and completion info are left untouched.
+        await updateDoc(doc(db, "users", userId, "tasks", task.id), fields);
+        if (task.status === "Completed") {
+          await adjustCompletedHours(db, userId, task, fields.estDuration);
+        }
+        if (onSaved) onSaved(`Updated "${fields.title}".`);
+      } else {
+        await addDoc(collection(db, "users", userId, "tasks"), {
+          ...fields,
+          status: "Pending",
+          createdAt: serverTimestamp(),
+        });
+        if (onSaved) onSaved("Task saved to Firestore.");
+      }
       onClose();
     } catch (err) {
       setErrorMsg(err.message || "Failed to save task.");
@@ -74,7 +106,7 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
       <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-white rounded-[2rem] p-6 shadow-[0_10px_0_rgba(42,27,84,0.25)]">
         <div className="flex items-center justify-between mb-5">
           <h2 id="add-task-title" className="text-2xl font-bold">
-            Add a task
+            {isEdit ? "Edit task" : "Add a task"}
           </h2>
           <button
             type="button"
@@ -204,7 +236,7 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
               Cancel
             </button>
             <button type="submit" disabled={saving} className="sw-btn-primary px-5 py-2.5 text-sm">
-              {saving ? "Saving..." : "Save task"}
+              {saving ? "Saving..." : isEdit ? "Save changes" : "Save task"}
             </button>
           </div>
         </form>

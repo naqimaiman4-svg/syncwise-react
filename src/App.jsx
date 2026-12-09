@@ -39,14 +39,36 @@ export default function App() {
   const [liveSync, setLiveSync] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [rerankTick, setRerankTick] = useState(0);
-  const [toastMsg, setToastMsg] = useState("");
+  const [editingTask, setEditingTask] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
   const lastSavedRecSigRef = useRef("");
 
-  const showToast = (msg) => {
-    setToastMsg(msg);
-    setTimeout(() => {
-      setToastMsg((prev) => (prev === msg ? "" : prev));
-    }, 3000);
+  // showToast(msg) shows a plain message for 3s. showToast(msg, { actionLabel,
+  // onAction }) adds a button (e.g. Undo) and keeps the toast for 6s.
+  const showToast = (msg, options = {}) => {
+    const { actionLabel, onAction } = options;
+    clearTimeout(toastTimerRef.current);
+    setToast({ msg, actionLabel, onAction });
+    toastTimerRef.current = setTimeout(
+      () => setToast(null),
+      actionLabel ? 6000 : 3000
+    );
+  };
+
+  const openAddTask = () => {
+    setEditingTask(null);
+    setIsModalOpen(true);
+  };
+
+  const openEditTask = (task) => {
+    setEditingTask(task);
+    setIsModalOpen(true);
+  };
+
+  const closeTaskModal = () => {
+    setIsModalOpen(false);
+    setEditingTask(null);
   };
 
   useEffect(() => {
@@ -198,7 +220,7 @@ export default function App() {
         <Topbar
           activeView={activeView}
           liveSync={liveSync}
-          onOpenAddTask={() => setIsModalOpen(true)}
+          onOpenAddTask={openAddTask}
         />
 
         <main className="px-4 md:px-8 pt-6 pb-28 md:pb-10 max-w-6xl w-full mx-auto">
@@ -218,7 +240,8 @@ export default function App() {
                 setRerankTick((t) => t + 1);
                 showToast("Recommendations re-ranked using current rules.");
               }}
-              onOpenAddTask={() => setIsModalOpen(true)}
+              onOpenAddTask={openAddTask}
+              onEditTask={openEditTask}
             />
           )}
 
@@ -228,6 +251,7 @@ export default function App() {
               tasks={tasks}
               subjects={subjects}
               onNotify={showToast}
+              onEditTask={openEditTask}
             />
           )}
 
@@ -278,19 +302,34 @@ export default function App() {
       </div>
 
       <AddTaskModal
+        key={editingTask?.id || "new"}
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={closeTaskModal}
         userId={user.uid}
         subjects={subjects}
+        task={editingTask}
         onSaved={(msg) => showToast(msg)}
       />
 
-      {toastMsg && (
+      {toast && (
         <div
           role="status"
-          className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 rounded-2xl bg-ink text-white px-5 py-3 text-sm font-semibold shadow-[0_6px_0_rgba(42,27,84,0.25)]"
+          className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 flex items-center gap-4 rounded-2xl bg-ink text-white px-5 py-3 text-sm font-semibold shadow-[0_6px_0_rgba(42,27,84,0.25)]"
         >
-          {toastMsg}
+          <span>{toast.msg}</span>
+          {toast.actionLabel && (
+            <button
+              type="button"
+              onClick={() => {
+                clearTimeout(toastTimerRef.current);
+                setToast(null);
+                toast.onAction?.();
+              }}
+              className="rounded-full bg-lemon text-ink px-3 py-1 text-xs font-bold cursor-pointer hover:brightness-95"
+            >
+              {toast.actionLabel}
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -1,36 +1,30 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   addDoc,
   collection,
   deleteDoc,
-  deleteField,
   doc,
-  increment,
   serverTimestamp,
-  Timestamp,
   setDoc,
-  updateDoc,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
+import { completeTask, reopenTask } from "../services/progressService";
 import { PRIORITY_STYLES, formatDue, subjectStyle } from "../utils/subjectStyle";
 import TaskMaterials from "../components/TaskMaterials";
 import { deleteMaterialFiles } from "../firebase/storage";
 
-function getTodayDateKey() {
-  const now = new Date();
-  const yyyy = now.getFullYear();
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
-}
+// Slightly longer than the 6s Undo toast, so files are never deleted while Undo is still possible.
+const FILE_DELETE_DELAY_MS = 6500;
 
 export default function TasksPage({
   userId,
   tasks = [],
   subjects = [],
   onNotify,
+  onEditTask,
 }) {
   const [openMaterialsId, setOpenMaterialsId] = useState(null);
+  const pendingFileDeletes = useRef({});
   const [subjectFilter, setSubjectFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [subjectName, setSubjectName] = useState("");
@@ -58,62 +52,50 @@ export default function TasksPage({
 
   const handleToggleStatus = async (task) => {
     if (!userId || !task.id) return;
-    const isCurrentlyCompleted = task.status === "Completed";
-    const nextStatus = isCurrentlyCompleted ? "Pending" : "Completed";
-    const dateKey = getTodayDateKey();
-    const dayStart = new Date();
-    dayStart.setHours(0, 0, 0, 0);
-    const hours = Number(task.estDuration) || 0;
 
-    if (nextStatus === "Completed") {
-      await updateDoc(doc(db, "users", userId, "tasks", task.id), {
-        status: "Completed",
-        completedAt: serverTimestamp(),
-        completedDateKey: dateKey,
-      });
-
-      await setDoc(
-        doc(db, "users", userId, "progress", dateKey),
-        {
-          progressDate: Timestamp.fromDate(dayStart),
-          hoursStudied: increment(hours),
-          taskCompleted: increment(1),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-    } else {
-      await updateDoc(doc(db, "users", userId, "tasks", task.id), {
-        status: "Pending",
-        completedAt: deleteField(),
-        completedDateKey: deleteField(),
-      });
-
-      // Take the hours back out of the day the task was completed on.
-      if (task.completedDateKey) {
-        await setDoc(
-          doc(db, "users", userId, "progress", task.completedDateKey),
-          {
-            hoursStudied: increment(-hours),
-            taskCompleted: increment(-1),
-            updatedAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
-      }
+    if (task.status === "Completed") {
+      await reopenTask(db, userId, task);
+      if (onNotify) onNotify(`Reopened "${task.title}".`);
+      return;
     }
 
-    if (onNotify) onNotify(`Marked "${task.title}" as ${nextStatus}.`);
+    const dateKey = await completeTask(db, userId, task);
+    if (onNotify) {
+      onNotify(`Marked "${task.title}" as done.`, {
+        actionLabel: "Undo",
+        onAction: () =>
+          reopenTask(db, userId, { ...task, completedDateKey: dateKey }),
+      });
+    }
   };
 
+  // Deleting is immediate, with a 6-second Undo that puts the task back
+  // (same id, same data) instead of a blocking confirm dialog.
   const handleDeleteTask = async (task) => {
     if (!userId || !task.id) return;
-    // Remove the task's study material files too, so nothing is left behind in Storage.
-    if (Array.isArray(task.materials) && task.materials.length > 0) {
-      await deleteMaterialFiles(task.materials);
+    const { id, ...data } = task;
+    await deleteDoc(doc(db, "users", userId, "tasks", id));
+
+    // Study material files are only removed from Storage once the Undo window
+    // has passed, so an undone delete gets its files back too.
+    const hasFiles = Array.isArray(task.materials) && task.materials.length > 0;
+    if (hasFiles) {
+      pendingFileDeletes.current[id] = setTimeout(() => {
+        delete pendingFileDeletes.current[id];
+        deleteMaterialFiles(task.materials);
+      }, FILE_DELETE_DELAY_MS);
     }
-    await deleteDoc(doc(db, "users", userId, "tasks", task.id));
-    if (onNotify) onNotify(`Removed "${task.title}".`);
+
+    if (onNotify) {
+      onNotify(`Deleted "${task.title}".`, {
+        actionLabel: "Undo",
+        onAction: async () => {
+          clearTimeout(pendingFileDeletes.current[id]);
+          delete pendingFileDeletes.current[id];
+          await setDoc(doc(db, "users", userId, "tasks", id), data);
+        },
+      });
+    }
   };
 
   const handleAddSubject = async (e) => {
@@ -249,6 +231,14 @@ export default function TasksPage({
                     {Array.isArray(task.materials) && task.materials.length > 0
                       ? ` (${task.materials.length})`
                       : ""}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onEditTask?.(task)}
+                    aria-label={`Edit ${task.title}`}
+                    className="sw-btn-secondary px-3 py-1 text-xs"
+                  >
+                    Edit
                   </button>
                   <button
                     type="button"
