@@ -97,7 +97,6 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved }) {
               autoFocus
               value={form.title}
               onChange={handleChange}
-              placeholder="e.g. Chapter 4 wireframe"
               className="sw-input"
             />
           </div>

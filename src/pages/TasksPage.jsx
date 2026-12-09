@@ -13,6 +13,8 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { PRIORITY_STYLES, formatDue, subjectStyle } from "../utils/subjectStyle";
+import TaskMaterials from "../components/TaskMaterials";
+import { deleteMaterialFiles } from "../firebase/storage";
 
 function getTodayDateKey() {
   const now = new Date();
@@ -28,6 +30,7 @@ export default function TasksPage({
   subjects = [],
   onNotify,
 }) {
+  const [openMaterialsId, setOpenMaterialsId] = useState(null);
   const [subjectFilter, setSubjectFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [subjectName, setSubjectName] = useState("");
@@ -105,6 +108,10 @@ export default function TasksPage({
 
   const handleDeleteTask = async (task) => {
     if (!userId || !task.id) return;
+    // Remove the task's study material files too, so nothing is left behind in Storage.
+    if (Array.isArray(task.materials) && task.materials.length > 0) {
+      await deleteMaterialFiles(task.materials);
+    }
     await deleteDoc(doc(db, "users", userId, "tasks", task.id));
     if (onNotify) onNotify(`Removed "${task.title}".`);
   };
@@ -231,6 +238,20 @@ export default function TasksPage({
                   </span>
                   <button
                     type="button"
+                    onClick={() =>
+                      setOpenMaterialsId((current) => (current === task.id ? null : task.id))
+                    }
+                    aria-expanded={openMaterialsId === task.id}
+                    aria-label={`Study materials for ${task.title}`}
+                    className="sw-btn-secondary px-3 py-1 text-xs"
+                  >
+                    📎 Materials
+                    {Array.isArray(task.materials) && task.materials.length > 0
+                      ? ` (${task.materials.length})`
+                      : ""}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => handleDeleteTask(task)}
                     aria-label={`Delete ${task.title}`}
                     className="sw-btn-danger px-3 py-1 text-xs"
@@ -238,6 +259,10 @@ export default function TasksPage({
                     Delete
                   </button>
                 </div>
+
+                {openMaterialsId === task.id && (
+                  <TaskMaterials userId={userId} task={task} onNotify={onNotify} />
+                )}
               </li>
             );
           })}
@@ -272,7 +297,7 @@ export default function TasksPage({
             required
             value={subjectName}
             onChange={(e) => setSubjectName(e.target.value)}
-            placeholder="Subject code or name (e.g. CSP650 FYP)"
+            placeholder="Subject code or name"
             aria-label="Subject name"
             className="sw-input sm:col-span-2"
           />
