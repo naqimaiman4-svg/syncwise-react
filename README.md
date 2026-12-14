@@ -13,7 +13,7 @@ Built with React 19, Vite, Tailwind CSS 4 and Firebase (Auth + Firestore).
 - **Study Progress & Analytics**: a performance summary with a **Filter range** (this week, last week, last 30 days), a daily study hours chart, workload by subject and a completed tasks history
 - **Rule-Based Engine Settings**: tune the ranking weights, preferred study period and daily study limit
 - **Account & Sync Preferences**: profile, study reminders on/off, pause/resume real-time Firestore sync, sign out
-- **Study materials**: attach notes, PDFs, images, Word or PowerPoint files (up to 10 MB each, 10 per task) to a task. Files are stored in Firebase Storage and listed on the task.
+- **Study materials**: attach links to notes, slides or videos (Google Drive, OneDrive, YouTube or any website, up to 10 per task) to a task. Links are saved on the task in Firestore, so Firebase Storage and the paid Blaze plan are not needed.
 - **Study reminders**: the dashboard lists overdue tasks and tasks due within 24 hours. If the student allows browser notifications, SyncWise also shows one notification per day (what is overdue or due soon, and the next task) when the app is open. SyncWise has no background service, so it cannot notify while the app is closed.
 - **Authentication** with Firebase Auth, including password reset by email
 
@@ -64,21 +64,11 @@ users/{uid}/progress/{YYYY-MM-DD}   progressDate (Timestamp), hoursStudied, task
 users/{uid}/recommendations/{id}    taskId, title, score, reason, rank, dailyMaxHours, usedHours, generatedAt
 ```
 
-**Study materials:** each file is stored in Firebase Storage at `users/{uid}/materials/{taskId}/{id}-{filename}`. The task keeps a `materials` list (`id`, `name`, `type`, `size`, `storagePath`, `uploadedAt`). Deleting a task also deletes its files.
+**Study materials:** the task keeps a `materials` list of links (`id`, `name`, `url`, `addedAt`). Only `http`/`https` links are accepted.
 
 **Progress:** completing a task sets `completedAt` / `completedDateKey` on the task and adds its estimated hours and one completed task to that day's `progress` record. Reopening the task takes them back out. The Analytics page reads these records for the daily study hours chart.
 
 **Recommendations:** the rule engine ranks tasks, then fits them into the daily study limit (`dailyMaxHours`). The resulting plan, with each task's score and reason badge, is saved to `recommendations`.
-
-## Study materials: set up Firebase Storage
-
-1. In the Firebase console open **Build > Storage** and click **Get started**.
-2. **Billing:** Cloud Storage for Firebase requires the pay-as-you-go **Blaze** plan. No-cost usage is still included on Blaze (Google's "Always Free" tier for default buckets in `US-CENTRAL1`, `US-EAST1` and `US-WEST1`), but a billing account is needed. Set a budget alert in Google Cloud Billing to be safe. Without Blaze, uploads fail and the rest of SyncWise keeps working.
-3. Deploy the security rules in `storage.rules` (students can only read and change their own files, max 10 MB per upload):
-   ```bash
-   firebase deploy --only storage
-   ```
-4. Make sure `VITE_FIREBASE_STORAGE_BUCKET` is set in your `.env`.
 
 ## Security: set your Firestore rules
 

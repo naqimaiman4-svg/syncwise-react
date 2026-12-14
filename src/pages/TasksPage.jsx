@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   addDoc,
   collection,
@@ -11,10 +11,6 @@ import { db } from "../firebase/config";
 import { completeTask, reopenTask } from "../services/progressService";
 import { PRIORITY_STYLES, formatDue, subjectStyle } from "../utils/subjectStyle";
 import TaskMaterials from "../components/TaskMaterials";
-import { deleteMaterialFiles } from "../firebase/storage";
-
-// Slightly longer than the 6s Undo toast, so files are never deleted while Undo is still possible.
-const FILE_DELETE_DELAY_MS = 6500;
 
 export default function TasksPage({
   userId,
@@ -24,7 +20,6 @@ export default function TasksPage({
   onEditTask,
 }) {
   const [openMaterialsId, setOpenMaterialsId] = useState(null);
-  const pendingFileDeletes = useRef({});
   const [subjectFilter, setSubjectFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [subjectName, setSubjectName] = useState("");
@@ -76,22 +71,10 @@ export default function TasksPage({
     const { id, ...data } = task;
     await deleteDoc(doc(db, "users", userId, "tasks", id));
 
-    // Study material files are only removed from Storage once the Undo window
-    // has passed, so an undone delete gets its files back too.
-    const hasFiles = Array.isArray(task.materials) && task.materials.length > 0;
-    if (hasFiles) {
-      pendingFileDeletes.current[id] = setTimeout(() => {
-        delete pendingFileDeletes.current[id];
-        deleteMaterialFiles(task.materials);
-      }, FILE_DELETE_DELAY_MS);
-    }
-
     if (onNotify) {
       onNotify(`Deleted "${task.title}".`, {
         actionLabel: "Undo",
         onAction: async () => {
-          clearTimeout(pendingFileDeletes.current[id]);
-          delete pendingFileDeletes.current[id];
           await setDoc(doc(db, "users", userId, "tasks", id), data);
         },
       });
