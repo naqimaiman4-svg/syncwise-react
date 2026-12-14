@@ -310,6 +310,8 @@ export default function App() {
             <SettingsPage
               user={user}
               profile={profile}
+              tasks={tasks}
+              upNextTitle={recommendedTasks[0]?.title}
               liveSync={liveSync}
               onToggleLiveSync={() => {
                 setLiveSync((prev) => {
