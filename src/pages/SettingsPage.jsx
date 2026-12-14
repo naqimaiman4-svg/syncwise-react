@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { doc, setDoc } from "firebase/firestore";
 import { db } from "../firebase/config";
-import { buildReminderMessage, getReminders, remindersEnabled } from "../utils/reminders";
+import {
+  buildReminderMessage,
+  getReminders,
+  remindersEnabled,
+  showNotification,
+} from "../utils/reminders";
 
 export default function SettingsPage({
   user,
@@ -85,11 +90,17 @@ export default function SettingsPage({
       return;
     }
     const reminders = getReminders(tasks, new Date().getTime());
-    new Notification("SyncWise study reminder", {
+    const shown = await showNotification("SyncWise study reminder", {
       body: buildReminderMessage(reminders, upNextTitle),
       tag: "syncwise-test-reminder",
     });
-    if (onNotify) onNotify("Test notification sent.");
+    if (onNotify) {
+      onNotify(
+        shown
+          ? "Test notification sent."
+          : "This browser could not show the notification. Reminders still show on your dashboard."
+      );
+    }
   };
 
   const permissionText = {

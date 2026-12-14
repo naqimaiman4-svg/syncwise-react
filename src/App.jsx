@@ -13,6 +13,7 @@ import {
   getReminders,
   localDateKey,
   remindersEnabled,
+  showNotification,
 } from "./utils/reminders";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -189,14 +190,25 @@ export default function App() {
     const key = `syncwise:reminder:${user.uid}:${localDateKey(now)}`;
     try {
       if (localStorage.getItem(key)) return;
+      // Mark today as reminded before the (async) notification so a re-render
+      // in the meantime cannot send a second one.
       localStorage.setItem(key, "1");
     } catch {
       // Storage unavailable: still send the reminder.
     }
 
-    new Notification("SyncWise study reminder", {
+    showNotification("SyncWise study reminder", {
       body: buildReminderMessage(reminders, upNext?.title),
       tag: "syncwise-daily-reminder",
+    }).then((shown) => {
+      // Not shown (e.g. unsupported on this phone): don't count today as reminded.
+      if (!shown) {
+        try {
+          localStorage.removeItem(key);
+        } catch {
+          // ignore
+        }
+      }
     });
   }, [user?.uid, remindersOn, tasks, recommendedTasks]);
 

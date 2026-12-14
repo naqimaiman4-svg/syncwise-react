@@ -47,3 +47,27 @@ export function buildReminderMessage({ overdue, dueSoon }, upNextTitle) {
   const next = upNextTitle ? `Up next: ${upNextTitle}` : "";
   return [head, next].filter(Boolean).join(". ") || "Time to study!";
 }
+
+// Shows a browser notification without ever throwing. Returns true if it was shown.
+// Android Chrome forbids `new Notification(...)` ("Illegal constructor") and only
+// allows notifications through a service worker, so try that first when one exists.
+export async function showNotification(title, options) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") {
+    return false;
+  }
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    if (registration) {
+      await registration.showNotification(title, options);
+      return true;
+    }
+  } catch {
+    // Fall through to the page notification below.
+  }
+  try {
+    new Notification(title, options);
+    return true;
+  } catch {
+    return false;
+  }
+}
