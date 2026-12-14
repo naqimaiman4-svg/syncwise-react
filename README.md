@@ -8,7 +8,8 @@ Built with React 19, Vite, Tailwind CSS 4 and Firebase (Auth + Firestore).
 
 - **SyncWise Dashboard**: the next task to do, reminders for overdue and soon-due tasks, summary tiles, and the rule-based recommended tasks with a reason badge
 - **Goals & Milestones**: goals with a subject, target date, target hours, milestones and Active/Completed status; log hours as you study
-- **Tasks & Subjects Manager**: add, complete and delete tasks (subject, priority, due date, estimated duration, preferred study time) and manage subjects with credit hours
+- **Tasks & Subjects Manager**: add, edit, complete and delete tasks (title, description, subject, priority, due date, estimated duration, preferred study time) and manage subjects with credit hours
+- **Study Schedule**: a weekly study timetable of recurring sessions (day, start and end time, subject, note), with overlap checks and planned hours per day and per week
 - **Study Progress & Analytics**: a performance summary with a **Filter range** (this week, last week, last 30 days), a daily study hours chart, workload by subject and a completed tasks history
 - **Rule-Based Engine Settings**: tune the ranking weights, preferred study period and daily study limit
 - **Account & Sync Preferences**: profile, study reminders on/off, pause/resume real-time Firestore sync, sign out
@@ -81,17 +82,10 @@ users/{uid}/recommendations/{id}    taskId, title, score, reason, rank, dailyMax
 
 ## Security: set your Firestore rules
 
-Firebase web API keys are identifiers, not secrets. **Your security rules are what protect user data.** Restrict every user to their own documents:
+Firebase web API keys are identifiers, not secrets. **Your security rules are what protect user data.** The rules in `firestore.rules` restrict every student to their own documents under `users/{uid}`. Deploy them with:
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
+```bash
+firebase deploy --only firestore:rules
 ```
 
 Keep `.env` out of git (it is in `.gitignore`); share `.env.example` instead.
@@ -104,7 +98,7 @@ src/
   engine/             ruleEngine.js - task ranking
   firebase/           config.js - Firebase init (Auth, Firestore)
   components/         Sidebar, Topbar, AddTaskModal
-  pages/              Login, Dashboard, Tasks, Goals, Analytics, Rules, Settings
+  pages/              Login, Dashboard, Tasks, Goals, Schedule, Analytics, Rules, Settings
 ```
 
 Secondary pages are lazy-loaded, and Firebase and React are split into separate vendor chunks.

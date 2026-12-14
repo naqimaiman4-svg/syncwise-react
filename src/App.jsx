@@ -26,6 +26,7 @@ const GoalsPage = lazy(() => import("./pages/GoalsPage"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
 const RulesPage = lazy(() => import("./pages/RulesPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const SchedulePage = lazy(() => import("./pages/SchedulePage"));
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -36,6 +37,7 @@ export default function App() {
   const [tasks, setTasks] = useState([]);
   const [goals, setGoals] = useState([]);
   const [progress, setProgress] = useState([]);
+  const [schedule, setSchedule] = useState([]);
   const [liveSync, setLiveSync] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [rerankTick, setRerankTick] = useState(0);
@@ -114,7 +116,15 @@ export default function App() {
       }
     );
 
+    const unsubSchedule = onSnapshot(
+      collection(db, "users", user.uid, "schedule"),
+      (snap) => {
+        setSchedule(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      }
+    );
+
     return () => {
+      unsubSchedule();
       unsubProfile();
       unsubSubjects();
       unsubTasks();
@@ -135,11 +145,16 @@ export default function App() {
   const weights = profile?.settings?.weights || DEFAULT_RULE_WEIGHTS;
   const dailyMaxHours = Number(profile?.settings?.dailyMaxHours) || 6;
   const remindersOn = remindersEnabled(profile);
+  // The student's preferred study period (Rules page) is used for tasks that
+  // have no preferred time of their own, and as the default on new tasks.
+  const prefStudyTime = profile?.settings?.prefStudyTime || "Evening";
 
   const recommendedTasks = useMemo(() => {
     void rerankTick;
-    return rankStudyTasks(tasks, weights, subjectsById);
-  }, [tasks, weights, subjectsById, rerankTick]);
+    return rankStudyTasks(tasks, weights, subjectsById, undefined, {
+      defaultPrefTime: prefStudyTime,
+    });
+  }, [tasks, weights, subjectsById, rerankTick, prefStudyTime]);
 
   useEffect(() => {
     if (!user?.uid) return;
@@ -264,6 +279,15 @@ export default function App() {
             />
           )}
 
+          {activeView === "schedule" && (
+            <SchedulePage
+              userId={user.uid}
+              schedule={schedule}
+              subjects={subjects}
+              onNotify={showToast}
+            />
+          )}
+
           {activeView === "analytics" && (
             <AnalyticsPage
               tasks={tasks}
@@ -308,6 +332,7 @@ export default function App() {
         userId={user.uid}
         subjects={subjects}
         task={editingTask}
+        defaultPrefTime={prefStudyTime}
         onSaved={(msg) => showToast(msg)}
       />
 

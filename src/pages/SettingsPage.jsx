@@ -134,7 +134,7 @@ export default function SettingsPage({
       </section>
 
       <section className="sw-card p-6 space-y-4">
-        <h2 className="text-2xl font-bold">Sync & sign out</h2>
+        <h2 className="text-2xl font-bold">Sync & log out</h2>
         <p className="text-ink-soft">
           Your data lives in Firestore at{" "}
           <code className="rounded-lg bg-paper px-2 py-0.5 text-grape-deep font-semibold">
@@ -148,7 +148,7 @@ export default function SettingsPage({
           </button>
 
           <button type="button" onClick={onLogout} className="sw-btn-danger px-5 py-2.5 text-sm">
-            Sign out
+            Log out
           </button>
         </div>
       </section>

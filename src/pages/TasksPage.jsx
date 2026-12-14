@@ -207,6 +207,9 @@ export default function TasksPage({
                   <p className={`font-bold ${isDone ? "line-through text-ink-soft" : ""}`}>
                     {task.title}
                   </p>
+                  {task.description && (
+                    <p className="text-sm text-ink-soft">{task.description}</p>
+                  )}
                   <p className="text-sm text-ink-soft">
                     Due {formatDue(task.dueDate)} · {Number(task.estDuration || 0).toFixed(1)}h ·{" "}
                     {task.prefTime || "Anytime"}

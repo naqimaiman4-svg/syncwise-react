@@ -9,6 +9,19 @@ import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "../firebase/config";
 import { DEFAULT_RULE_WEIGHTS } from "../engine/ruleEngine";
 
+// Plain-language messages for the Firebase Authentication errors students are likely to see.
+const AUTH_ERRORS = {
+  "auth/email-already-in-use": "This email address is already registered. Log in instead.",
+  "auth/invalid-email": "That email address does not look right.",
+  "auth/weak-password": "The password must be at least 6 characters.",
+  "auth/missing-password": "Enter your password.",
+  "auth/invalid-credential": "The email or password is incorrect.",
+  "auth/wrong-password": "The email or password is incorrect.",
+  "auth/user-not-found": "The email or password is incorrect.",
+  "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
+  "auth/network-request-failed": "No Internet connection. Check your connection and try again.",
+};
+
 export default function LoginPage({ onSuccess }) {
   const [isRegister, setIsRegister] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -85,7 +98,7 @@ export default function LoginPage({ onSuccess }) {
 
       if (onSuccess) onSuccess();
     } catch (err) {
-      setErrorMsg(err.message || "Authentication failed. Please check your details.");
+      setErrorMsg(AUTH_ERRORS[err.code] || "Authentication failed. Please check your details.");
     } finally {
       setLoading(false);
     }

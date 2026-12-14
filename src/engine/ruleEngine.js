@@ -27,8 +27,12 @@ export function rankStudyTasks(
   tasks = [],
   weights = DEFAULT_RULE_WEIGHTS,
   subjectsById = {},
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  options = {}
 ) {
+  // Used for tasks with no preferred time of their own (the Rules page setting).
+  const defaultPrefTime = options.defaultPrefTime || "";
+
   const activeWeights = {
     deadline: Number(weights?.deadline ?? DEFAULT_RULE_WEIGHTS.deadline),
     priority: Number(weights?.priority ?? DEFAULT_RULE_WEIGHTS.priority),
@@ -79,7 +83,7 @@ export function rankStudyTasks(
       const workloadScore = Math.min(100, durationFactor + creditFactor);
 
       // Preferred study time match score (0 - 100)
-      const prefText = (task.prefTime || "").toLowerCase();
+      const prefText = (task.prefTime || defaultPrefTime).toLowerCase();
       const prefMatch =
         prefText.includes(currentPeriod.toLowerCase()) ||
         (currentPeriod === "Morning" && prefText.includes("09:00")) ||

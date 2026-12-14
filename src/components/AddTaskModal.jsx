@@ -5,6 +5,7 @@ import { adjustCompletedHours } from "../services/progressService";
 
 const DEFAULT_FORM = {
   title: "",
+  description: "",
   subjectId: "",
   priority: "Medium",
   dueDate: "",
@@ -29,19 +30,20 @@ export default function AddTaskModal({ isOpen, ...props }) {
   return <AddTaskForm {...props} />;
 }
 
-function AddTaskForm({ onClose, userId, subjects = [], onSaved, task = null }) {
+function AddTaskForm({ onClose, userId, subjects = [], onSaved, task = null, defaultPrefTime = "Evening" }) {
   const isEdit = Boolean(task);
   const [form, setForm] = useState(() =>
     task
       ? {
           title: task.title || "",
+          description: task.description || "",
           subjectId: task.subjectId || subjects[0]?.id || "",
           priority: task.priority || "Medium",
           dueDate: toInputValue(task.dueDate),
           estDuration: String(task.estDuration ?? "2.0"),
-          prefTime: task.prefTime || "Evening",
+          prefTime: task.prefTime || defaultPrefTime,
         }
-      : { ...DEFAULT_FORM, subjectId: subjects[0]?.id || "" }
+      : { ...DEFAULT_FORM, subjectId: subjects[0]?.id || "", prefTime: defaultPrefTime }
   );
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -66,6 +68,7 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved, task = null }) {
 
       const fields = {
         title: form.title.trim(),
+        description: form.description.trim(),
         subjectId: form.subjectId || "General",
         priority: form.priority,
         dueDate: dueTimestamp,
@@ -129,6 +132,19 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved, task = null }) {
               autoFocus
               value={form.title}
               onChange={handleChange}
+              className="sw-input"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="description" className="sw-label">Description (optional)</label>
+            <textarea
+              id="description"
+              name="description"
+              rows={2}
+              value={form.description}
+              onChange={handleChange}
+              placeholder="e.g. Chapters 3-4, focus on past-year questions"
               className="sw-input"
             />
           </div>
@@ -218,10 +234,10 @@ function AddTaskForm({ onClose, userId, subjects = [], onSaved, task = null }) {
               onChange={handleChange}
               className="sw-input"
             >
-              <option value="Morning">Morning (08:00 - 12:00)</option>
-              <option value="Afternoon">Afternoon (12:00 - 17:00)</option>
-              <option value="Evening">Evening (18:00 - 21:00)</option>
-              <option value="Night">Night (21:00 - 23:59)</option>
+              <option value="Morning">Morning (06:00 - 11:59)</option>
+              <option value="Afternoon">Afternoon (12:00 - 16:59)</option>
+              <option value="Evening">Evening (17:00 - 20:59)</option>
+              <option value="Night">Night (21:00 - 05:59)</option>
             </select>
           </div>
 

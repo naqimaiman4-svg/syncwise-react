@@ -120,6 +120,9 @@ export default function DashboardPage({
           >
             {upNext.title}
           </h2>
+          {upNextTask?.description && (
+            <p className="mt-2 max-w-3xl text-lg">{upNextTask.description}</p>
+          )}
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <span className="sw-chip bg-white text-ink">

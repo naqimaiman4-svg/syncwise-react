@@ -3,6 +3,7 @@ const NAV_ITEMS = [
   { id: "dashboard", label: "Dashboard", short: "Home", emoji: "🏠", tile: "bg-lemon" },
   { id: "goals", label: "Goals & Milestones", short: "Goals", emoji: "🎯", tile: "bg-bubblegum" },
   { id: "tasks", label: "Tasks & Subjects", short: "Tasks", emoji: "📚", tile: "bg-sky" },
+  { id: "schedule", label: "Study Schedule", short: "Plan", emoji: "🗓️", tile: "bg-lemon" },
   { id: "analytics", label: "Analytics", short: "Stats", emoji: "📊", tile: "bg-mint" },
   { id: "rules", label: "Rule-Based Engine Settings", short: "Rules", emoji: "🎛️", tile: "bg-tangerine" },
   { id: "settings", label: "Settings", short: "Settings", emoji: "⚙️", tile: "bg-white" },
@@ -76,7 +77,7 @@ export default function Sidebar({ activeView, onSelectView, user, profile }) {
       {/* Mobile bottom tab bar */}
       <nav
         aria-label="Primary"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-grape text-white grid grid-cols-6 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-grape text-white grid grid-cols-7 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         {NAV_ITEMS.map((item) => {
           const isActive = activeView === item.id;
