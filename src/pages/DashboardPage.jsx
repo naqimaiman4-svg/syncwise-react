@@ -15,7 +15,7 @@ export default function DashboardPage({
   profile = null,
   recommendedTasks = [],
   onRecalculate,
-  onOpenAddTask,
+  onGoToTasks,
   onEditTask,
   onNotify,
 }) {
@@ -160,15 +160,15 @@ export default function DashboardPage({
         <section className="sw-pop rounded-[2rem] bg-lemon text-ink p-6 md:p-8 shadow-[0_8px_0_#e0b400]">
           <h2 className="text-3xl md:text-4xl font-bold">Nothing on your list yet</h2>
           <p className="mt-2 max-w-xl">
-            Add your first task and SyncWise will tell you what to study next.
+            Add your first task on the Tasks & Subjects page and SyncWise will tell you what to study next.
           </p>
-          {onOpenAddTask && (
+          {onGoToTasks && (
             <button
               type="button"
-              onClick={onOpenAddTask}
+              onClick={onGoToTasks}
               className="sw-btn-primary mt-5 px-6 py-3 text-sm"
             >
-              + Add your first task
+              Go to Tasks &amp; Subjects
             </button>
           )}
         </section>

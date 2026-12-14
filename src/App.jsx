@@ -235,7 +235,8 @@ export default function App() {
         <Topbar
           activeView={activeView}
           liveSync={liveSync}
-          onOpenAddTask={openAddTask}
+          // The + Add task button only appears on the Tasks & Subjects page.
+          onOpenAddTask={activeView === "tasks" ? openAddTask : undefined}
         />
 
         <main className="px-4 md:px-8 pt-6 pb-28 md:pb-10 max-w-6xl w-full mx-auto">
@@ -255,7 +256,7 @@ export default function App() {
                 setRerankTick((t) => t + 1);
                 showToast("Recommendations re-ranked using current rules.");
               }}
-              onOpenAddTask={openAddTask}
+              onGoToTasks={() => setActiveView("tasks")}
               onEditTask={openEditTask}
             />
           )}
